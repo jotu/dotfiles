@@ -33,8 +33,3 @@ run = '''
     echo "WARNING: gh-enhance was not installed; log in to the active gh profile and run mise run gh:enhance:install" >&2
   fi
 '''
-
-[tasks."proton:mise:update"]
-hide = true
-description = "Update Proton CLI via mise hook"
-run = "mise run proton:cli:update"

@@ -1,3 +1,6 @@
+# Retired Proton Pass CLI tasks.
+.config/mise/tasks/proton
+
 # Legacy home-level shell files, moved under ~/.config/{zsh,bash}/.
 .zsh_aliases
 .zsh_completions

@@ -16,6 +16,7 @@ mkdir -p "$tmp_dir/bin" "$tmp_dir/home/.pi/agent/skills"
 render_manager() {
   local work_enabled="$1" output="$2"
   chezmoi execute-template \
+    --source "$repo_root" \
     --override-data "{\"work\":{\"enable\":$work_enabled}}" \
     --file "$script_template" >"$output"
   chmod +x "$output"
@@ -49,6 +50,8 @@ for (const name of sharedSkills) {
 }
 const renderSettings = (home, workEnabled = false) => JSON.parse(execFileSync("chezmoi", [
   "execute-template",
+  "--source",
+  repoRoot,
   "--override-data",
   JSON.stringify({ work: { enable: workEnabled }, chezmoi: { homeDir: home } }),
   "--file",
@@ -57,6 +60,8 @@ const renderSettings = (home, workEnabled = false) => JSON.parse(execFileSync("c
 const sharedSettings = renderSettings(sharedHome);
 const darwinSettings = JSON.parse(execFileSync("chezmoi", [
   "execute-template",
+  "--source",
+  repoRoot,
   "--override-data",
   JSON.stringify({ work: { enable: false }, chezmoi: { homeDir: sharedHome, os: "darwin" } }),
   "--file",

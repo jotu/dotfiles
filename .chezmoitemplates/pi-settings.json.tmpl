@@ -6,37 +6,7 @@
   {{- $model = "gpt-6.1-terra" -}}
   {{- $thinkingLevel = "medium" -}}
 {{- end -}}
-{{- $sharedSkills := list
-  "ask-matt"
-  "code-review"
-  "codebase-design"
-  "diagnosing-bugs"
-  "domain-modeling"
-  "grill-me"
-  "grill-with-docs"
-  "grilling"
-  "handoff"
-  "implement"
-  "implement-spec"
-  "improve-codebase-architecture"
-  "prototype"
-  "research"
-  "retro"
-  "setup-matt-pocock-skills"
-  "tdd"
-  "teach"
-  "to-questionnaire"
-  "to-spec"
-  "to-tickets"
-  "triage"
-  "wait-what"
-  "wayfinder"
-  "wizard"
-  "writing-for-agents"
--}}
-{{- if not .work.enable -}}
-  {{- $sharedSkills = append $sharedSkills "pr" -}}
-{{- end -}}
+{{- $sharedSkills := includeTemplate "matt-skills.json.tmpl" . | fromJson -}}
 {{- $skillExclusions := list -}}
 {{- range $skill := $sharedSkills -}}
   {{- if stat (joinPath $.chezmoi.homeDir ".agents" "skills" $skill "SKILL.md") -}}

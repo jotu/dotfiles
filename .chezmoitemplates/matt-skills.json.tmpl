@@ -1,0 +1,39 @@
+{{- /*
+Single source of truth for the Matt Pocock skills this setup shares through
+~/.agents/skills, rendered as a JSON array. Consumed by
+dot_config/mise/scripts/executable_manage-matt-pi-skills.tmpl (installs them) and
+.chezmoitemplates/pi-settings.json.tmpl (hides the native Pi copies).
+`pr` is personal-only: work setups use their own PR skill.
+*/ -}}
+{{- $skills := list
+  "ask-matt"
+  "code-review"
+  "codebase-design"
+  "diagnosing-bugs"
+  "domain-modeling"
+  "grill-me"
+  "grill-with-docs"
+  "grilling"
+  "handoff"
+  "implement"
+  "implement-spec"
+  "improve-codebase-architecture"
+  "prototype"
+  "research"
+  "retro"
+  "setup-matt-pocock-skills"
+  "tdd"
+  "teach"
+  "to-questionnaire"
+  "to-spec"
+  "to-tickets"
+  "triage"
+  "wait-what"
+  "wayfinder"
+  "wizard"
+  "writing-for-agents"
+-}}
+{{- if not .work.enable -}}
+  {{- $skills = append $skills "pr" -}}
+{{- end -}}
+{{- $skills | toJson -}}

@@ -116,6 +116,7 @@ for work in true false; do
   refuse "$base_output" tuios 'retired integration stays removed'
   refuse "$base_output" pi:plan-mode:sync 'retired integration stays removed'
   refuse "$base_output" herdr:pi:install 'retired integration stays removed'
+  refuse "$base_output" proton: 'retired integration stays removed'
   refuse "$base_output" pi:addy: 'retired integration stays removed'
   check_toml "$base_output" '[.hooks.postinstall[].task] | map(select(test("^(pi|we):"))) | length == 0' 'mise install never changes agent integrations'
   check_toml "$base_output" "(.tasks | has(\"we:skills:update\")) == $work" 'work-only we task follows the work profile'

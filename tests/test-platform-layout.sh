@@ -104,14 +104,9 @@ absent run_onchange_after_fix-thefuck-compat-darwin.sh.tmpl
 absent dot_config/systemd/user/ssh-agent.service.tmpl
 [ ! -e "$repo_root/run_onchange_before_install-packages-darwin.sh.tmpl" ] || fail 'the Darwin package script should be removed'
 not_contains private_dot_gnupg/gpg-agent.conf.tmpl 'amd64'
-not_contains dot_config/mise/tasks/proton/cli/executable_install 'Darwin:x86_64'
-bash -n "$repo_root/dot_config/mise/tasks/proton/cli/executable_install"
-bash -n "$repo_root/dot_config/mise/tasks/proton/cli/executable_update"
-contains dot_config/mise/tasks/proton/cli/executable_install 'version="2.7.1"'
-contains dot_config/mise/tasks/proton/cli/executable_install 'expected_sha256='
-contains dot_config/mise/tasks/proton/cli/executable_install 'curl --fail --silent --show-error'
-contains dot_config/mise/tasks/proton/cli/executable_update 'pass-cli update "$@"'
 absent run_after_enable-ssh-agent.sh.tmpl
+absent dot_config/mise/tasks/proton
+contains .chezmoiremove '.config/mise/tasks/proton'
 not_contains private_dot_ssh/config.tmpl 'eq .chezmoi.os "darwin"'
 not_contains bootstrap 'omarchy install'
 contains run_onchange_after_sync-pi-subagent.sh.tmpl 'command -v pi >/dev/null 2>&1'

@@ -17,37 +17,11 @@ if ! command -v pi >/dev/null 2>&1; then
 fi
 
 # Stable catalog only: skills/engineering and skills/productivity.
+# The list lives in .chezmoitemplates/matt-skills.json.tmpl.
 matt_skills=(
-  ask-matt
-  code-review
-  codebase-design
-  diagnosing-bugs
-  domain-modeling
-  grill-with-docs
-  implement
-  implement-spec
-  improve-codebase-architecture
-{{ if not .work.enable }}
-  # Personal-only: work setups use their own PR skill.
-  pr
-{{ end }}
-  prototype
-  research
-  retro
-  setup-matt-pocock-skills
-  tdd
-  to-spec
-  to-tickets
-  triage
-  wayfinder
-  wizard
-  grill-me
-  grilling
-  handoff
-  teach
-  to-questionnaire
-  wait-what
-  writing-for-agents
+{{- range includeTemplate "matt-skills.json.tmpl" . | fromJson }}
+  {{ . }}
+{{- end }}
 )
 
 load_managed_matt_skills() {

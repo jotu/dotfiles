@@ -1,4 +1,4 @@
-{{- /* Mise tasks for pinned GitHub CLI extensions and the Proton CLI. */ -}}
+{{- /* Mise tasks for pinned GitHub CLI extensions. */ -}}
 [tasks."gh:dash:install"]
 alias = "ghdi"
 description = "Install or update the pinned gh-dash GitHub CLI extension"
@@ -34,8 +34,3 @@ run = '''
     echo "WARNING: gh-enhance was not installed; log in to the active gh profile and run mise run gh:enhance:install" >&2
   fi
 '''
-
-[tasks."proton:mise:update"]
-hide = true
-description = "Update Proton CLI via mise hook"
-run = "mise run proton:cli:update"

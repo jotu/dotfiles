@@ -18,7 +18,7 @@ while IFS= read -r -d '' file; do
   for os in darwin; do
     data="$(jq -c --arg os "$os" --arg src "$repo_root" \
       '. + {chezmoi: {os: $os, arch: "arm64", sourceDir: $src}}' "$fixture")"
-    if ! chezmoi --config /dev/null --config-format toml execute-template --override-data "$data" \
+    if ! chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" --override-data "$data" \
       --file "$file" >/dev/null 2>&1; then
       printf 'FAIL: %s does not render for %s\n' "$file" "$os" >&2
       failures=$((failures + 1))
