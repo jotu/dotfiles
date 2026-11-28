@@ -237,9 +237,8 @@ contains GLOSSARY.md '**Pi skill**'
 contains GLOSSARY.md '**Specialist agent**'
 not_contains dot_config/mise/conf.d/00-base.toml.tmpl 'eq .chezmoi.os "darwin"'
 contains dot_config/gh-work/hosts.yml.tmpl 'else if and (hasKey . "work")'
-contains dot_zshrc.tmpl 'hasKey .github "workUsername"'
-contains dot_zshrc.tmpl 'export GITHUB_TOKEN='
-# Profile paths are validated through isolated startup in test-shell-startup.sh.
+not_contains dot_zshrc.tmpl 'export GITHUB_TOKEN='
+# Profile selection and scoped token access are exercised with fixture credentials.
 not_contains dot_zshenv.tmpl 'export MISE_GITHUB_TOKEN='
 not_contains dot_config/shell/aliases.tmpl 'compdef'
 not_contains dot_config/zsh/completions.zsh.tmpl 'source "$HOME/.config/zsh/completions/_tuios"'

@@ -1,0 +1,38 @@
+{{- /* Run Mise with a GitHub token scoped to this process and its children. */ -}}
+{{- $profile := "personal" -}}
+{{- if .work.enable -}}{{- $profile = "work" -}}{{- end -}}
+{{- $configDir := printf "~/.config/gh-%s" $profile -}}
+{{- if and (hasKey . "github") (hasKey .github "configDir") -}}
+  {{- $dirs := get .github "configDir" -}}
+  {{- if hasKey $dirs $profile -}}{{- $configDir = get $dirs $profile -}}{{- end -}}
+{{- end -}}
+#!/usr/bin/env bash
+# Do not trace credentials when the caller exports SHELLOPTS=xtrace.
+set +x
+set -euo pipefail
+
+if [ "$#" -eq 0 ]; then
+  echo 'Usage: mise-github <mise arguments...>' >&2
+  exit 2
+fi
+
+token="${MISE_GITHUB_TOKEN:-${GH_TOKEN:-${GITHUB_TOKEN:-}}}"
+if [ -z "$token" ]; then
+  # The configured path is literal; expand a leading tilde below.
+  # shellcheck disable=SC2088
+  gh_config_dir={{ printf "'%s'" ($configDir | replace "'" "'\"'\"'") }}
+  gh_config_dir="${GH_CONFIG_DIR:-$gh_config_dir}"
+  # shellcheck disable=SC2088
+  case "$gh_config_dir" in
+    '~') gh_config_dir="$HOME" ;;
+    '~/'*) gh_config_dir="$HOME/${gh_config_dir#'~/'}" ;;
+  esac
+  if ! token=$(GH_CONFIG_DIR="$gh_config_dir" gh auth token --hostname github.com 2>/dev/null) || [ -z "$token" ]; then
+    echo 'Unable to obtain a GitHub token from the selected gh profile.' >&2
+    exit 1
+  fi
+fi
+# Align Mise and gh token precedence for GitHub.com within this invocation.
+export MISE_GITHUB_TOKEN="$token" GH_TOKEN="$token" GITHUB_TOKEN="$token"
+unset token
+exec mise "$@"

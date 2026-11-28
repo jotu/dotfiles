@@ -76,14 +76,27 @@ For normal `gh` usage, no PAT needs to be stored in this git repo.
 Use interactive `gh auth login` for both personal and work profiles.
 Use PAT only for tools that explicitly require it (for example `mcp-server-github` or CI automation via `GH_TOKEN`).
 
-On personal machines (`work.enable = false`), Git credential helpers, shell token loading, and health checks use the personal profile at `~/.config/gh-personal` by default, not standard `~/.config/gh`. Shell token loading respects an explicit `GH_CONFIG_DIR` or an existing token.
+On personal machines (`work.enable = false`), Git credential helpers and health checks use the personal profile at `~/.config/gh-personal` by default, not standard `~/.config/gh`. Plain `gh` commands use their selected `GH_CONFIG_DIR` or their own default; Git's helpers select the configured profile independently.
+
+### Scoped Mise authentication
+
+Shell startup does not fetch or export a GitHub token. Normal Pi provider logins, Git credential helpers, SSH, and `gh` profile credentials remain separate. Use ordinary `mise` commands when GitHub authentication adds no benefit. If a Mise install or task needs an authenticated GitHub request, run it explicitly:
+
+```bash
+mise-github install
+mise-github run <task>
+```
+
+`mise-github` passes the token to Mise and its children, including task and post-install scripts. It does not expose the token to the parent shell. It selects an existing `MISE_GITHUB_TOKEN`, `GH_TOKEN`, or `GITHUB_TOKEN`, in that order, or obtains a GitHub.com token from `gh` using `GH_CONFIG_DIR` when set and otherwise the managed personal or work profile. It sets all three variables to the selected token for the invocation so Mise and GitHub.com `gh` commands agree. It fails if it cannot find a token; it does not fall back to a separate Keychain entry. To select a profile with `GH_CONFIG_DIR`, first unset all three token variables so they cannot override it. This scopes credentials but does not provide process isolation: Pi and other programs running as your user may still access credential stores.
+
+After applying this change, existing shells keep tokens exported before the change. Start a new shell or explicitly unset `MISE_GITHUB_TOKEN`, `GITHUB_TOKEN`, and `GH_TOKEN` when no longer needed. If the former shell setup relied on its Keychain fallback rather than a `gh` profile, authenticate the appropriate profile with the login tasks above before using `mise-github`.
 
 ### Migrate an existing personal login
 
 If you authenticated only in standard `~/.config/gh`, authenticate the managed personal profile after applying the updated dotfiles:
 
 ```bash
-# Clear session overrides so the next shell loads the managed personal profile.
+# Clear session overrides before authenticating the managed personal profile.
 unset GH_CONFIG_DIR GH_TOKEN GITHUB_TOKEN
 mise run gh:auth:login:personal
 mise run gh:auth:status:all

@@ -17,6 +17,10 @@ run = "bash tests/test-profile-diagnostics.sh"
 description = "Test isolated Zsh startup and build environment preservation"
 run = "bash tests/test-shell-startup.sh"
 
+[tasks."test:mise-github"]
+description = "Test scoped Mise GitHub authentication with fixture credentials"
+run = "bash tests/test-mise-github-auth.sh"
+
 [tasks."test:platform:render"]
 description = "Render and validate macOS platform templates"
 run = "bash tests/test-platform-rendering.sh"
@@ -97,6 +101,7 @@ depends = [
   "test:platform",
   "test:profiles",
   "test:shell",
+  "test:mise-github",
   "test:omlx:model",
   "test:omlx:profile",
   "test:templates",
