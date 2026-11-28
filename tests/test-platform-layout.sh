@@ -237,7 +237,9 @@ contains GLOSSARY.md '**Pi skill**'
 contains GLOSSARY.md '**Specialist agent**'
 not_contains dot_config/mise/conf.d/00-base.toml.tmpl 'eq .chezmoi.os "darwin"'
 contains dot_config/gh-work/hosts.yml.tmpl 'else if and (hasKey . "work")'
-not_contains dot_zshrc.tmpl 'export GITHUB_TOKEN='
+not_contains dot_zshrc.tmpl 'GITHUB_TOKEN'
+not_contains dot_zshrc.tmpl 'GH_TOKEN'
+test -f dot_local/bin/executable_mise-github.tmpl
 # Profile selection and scoped token access are exercised with fixture credentials.
 not_contains dot_zshenv.tmpl 'export MISE_GITHUB_TOKEN='
 not_contains dot_config/shell/aliases.tmpl 'compdef'

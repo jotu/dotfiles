@@ -17,6 +17,9 @@ if [ "$#" -eq 0 ]; then
 fi
 
 token="${MISE_GITHUB_TOKEN:-${GH_TOKEN:-${GITHUB_TOKEN:-}}}"
+if [ -n "$token" ] && [ -n "${GH_CONFIG_DIR:-}" ]; then
+  echo 'mise-github: using the inherited token; GH_CONFIG_DIR is ignored.' >&2
+fi
 if [ -z "$token" ]; then
   # The configured path is literal; expand a leading tilde below.
   # shellcheck disable=SC2088

@@ -30,6 +30,7 @@ cp "$tmp/tools/security" "$tmp/home/.local/bin/security"
 printf '#!/bin/sh\nexit 0\n' >"$tmp/home/.local/bin/brew"
 chmod +x "$tmp/home/.local/bin/"* "$tmp/tools/"*
 for work in true false; do
+  rm -f "$tmp/called"
   data=$(jq -c --argjson work "$work" '.work.enable = $work' "$repo_root/tests/fixtures/chezmoi-data.json")
   chezmoi --config /dev/null --config-format toml execute-template --override-data "$data" \
     --file "$repo_root/dot_zshrc.tmpl" >"$tmp/home/.zshrc"
