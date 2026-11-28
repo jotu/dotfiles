@@ -63,7 +63,7 @@ function isWithin(root: string, candidate: string): boolean {
 	return child === "" || (child !== ".." && !child.startsWith(`..${sep}`) && !isAbsolute(child));
 }
 
-const secretNames = [".ssh", ".aws", ".kube", ".gnupg", ".password-store", ".config/gh", ".config/gh-personal", ".config/gh-work", ".config/op", ".npmrc", ".netrc", ".docker/config.json", ".pi/agent/auth.json", ".zsh_history", ".bash_history", ".python_history", ".node_repl_history"];
+const secretNames = [".ssh", ".aws", ".kube", ".gnupg", ".password-store", ".config/gh", ".config/gh-personal", ".config/gh-work", ".config/op", ".npmrc", ".netrc", ".docker/config.json", ".pi/agent/auth.json", ".pi/agent/mcp-auth.json", ".zsh_history", ".bash_history", ".python_history", ".node_repl_history"];
 const secretRoots = canonicalAll(secretNames.map((name) => join(home, name)));
 const isSecretFileName = (name: string) => name === ".env" || (name.startsWith(".env.") && name !== ".env.example");
 

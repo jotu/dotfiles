@@ -105,14 +105,8 @@ assert.deepEqual(expected.filter((entry) => !entry.endsWith("/pr") && !workSetti
 const packageSources = (settings) => settings.packages?.map(({ source }) => source);
 const adapter = fs.readFileSync(templatePath, "utf8").match(/npm:pi-mcp-adapter@\d+\.\d+\.\d+/g) ?? [];
 assert.equal(adapter.length, 1, "adapter must have one exact version pin");
-assert.deepEqual(packageSources(sharedSettings), [
-  "npm:pi-copilot-usage@1.0.0",
-  adapter[0],
-], "personal Pi package allowlist");
-assert.deepEqual(packageSources(workSettings), [
-  "npm:pi-chatgpt-limit@0.3.1",
-  adapter[0],
-], "work Pi package allowlist");
+assert.deepEqual(packageSources(sharedSettings), [adapter[0]], "personal Pi package allowlist");
+assert.deepEqual(packageSources(workSettings), [adapter[0]], "work Pi package allowlist");
 const freshSettings = renderSettings(path.join(tmpDir, "fresh-home"));
 assert.deepEqual(freshSettings.skills, [], "fresh installs must keep native Pi skills discoverable");
 EOF_NODE

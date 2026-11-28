@@ -32,6 +32,7 @@ readline.createInterface({ input: process.stdin }).on("line", async (line) => {
       result = {};
       break;
     case "tools/list":
+      record({ event: "listed" });
       result = { tools: [{ name: "echo", description: "Echo fixture text", inputSchema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] } }] };
       break;
     case "tools/call":

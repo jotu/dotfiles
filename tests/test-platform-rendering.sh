@@ -158,8 +158,9 @@ for work_enabled in true false; do
     check_json "$settings_output" '.enabledModels | contains(["github-copilot/gpt-6.1-terra", "github-copilot/claude-sonnet-5.5"])' 'personal model scope keeps sonnet'
     check_json "$settings_output" '.defaultThinkingLevel == "medium"' 'personal thinking level'
   fi
+  check_json "$settings_output" '[.packages[].source | select(test("^npm:pi-copilot-usage@"))] | length == 0' 'copilot usage must not load automatically'
   check_json "$settings_output" '[.packages[].source | select(test("^npm:pi-mcp-adapter@[0-9]+\\.[0-9]+\\.[0-9]+$"))] | length == 1' 'mcp adapter'
-  check_json "$settings_output" "([.packages[].source] | contains([\"npm:pi-chatgpt-limit@0.3.1\"])) == $work_enabled" 'chatgpt-limit follows work.enable'
+  check_json "$settings_output" '[.packages[].source | select(test("^npm:pi-chatgpt-limit@"))] | length == 0' 'chatgpt-limit must not load automatically'
 done
 
 # Keep the focused oMLX profile checks usable in CI without Zsh.
@@ -182,5 +183,13 @@ check_json "$merged_output" '.defaultProjectTrust == "ask"' 'managed keys must w
 check_json "$merged_output" '.compaction.enabled == true' 'managed nested keys must win'
 check_json "$fresh_output" 'has("lastChangelogVersion") | not' 'fresh installs contain only managed keys'
 check_json "$fresh_output" '.defaultProvider == "github-copilot"' 'fresh default provider'
+work_merged_output="$tmp_dir/settings-work-merged.json"
+printf '{"lastChangelogVersion":"9.9.9","packages":[{"source":"npm:pi-chatgpt-limit@0.3.1"},{"source":"npm:pi-mcp-adapter@7.0.1"}]}' |
+  chezmoi execute-template --source "$repo_root" --with-stdin \
+    --override-data '{"chezmoi":{"os":"darwin","arch":"arm64"},"work":{"enable":true}}' \
+    --file "$modify_template" >"$work_merged_output"
+validate_json "$work_merged_output"
+check_json "$work_merged_output" '.lastChangelogVersion == "9.9.9"' 'work Pi-owned keys must survive'
+check_json "$work_merged_output" '(.packages | length == 1) and (.packages[0].source | test("^npm:pi-mcp-adapter@[0-9]+\\.[0-9]+\\.[0-9]+$"))' 'work quota package removed on merge'
 
 printf 'macOS platform templates rendered and validated.\n'

@@ -325,6 +325,30 @@ test("credential and secret access is blocked without copying paths into the dec
 	}
 });
 
+test("Pi MCP OAuth credentials receive the same best-effort protection as Pi auth", () => {
+	withWorktree((worktree) => {
+		const alias = join(worktree, "agent-alias");
+		symlinkSync(join(homedir(), ".pi", "agent"), alias);
+		for (const hasUI of [true, false]) {
+			for (const tool of ["read", "write", "edit", "ls", "grep", "find"]) {
+				for (const path of ["~/.pi/agent/mcp-auth.json", join(homedir(), ".pi", "agent", "mcp-auth.json"), join(alias, "mcp-auth.json")]) {
+					const decision = classifyToolCall(tool, { path }, { cwd: worktree, hasUI });
+					assert.equal(decision.action, "block", `${tool} ${path}`);
+					assert.equal(decision.category, "credential");
+					assert.doesNotMatch(decision.reason, /mcp-auth/);
+				}
+			}
+			for (const tool of ["bash", "powershell"]) {
+				const decision = classifyToolCall(tool, { command: "cat ~/.pi/agent/mcp-auth.json" }, { cwd: worktree, hasUI });
+				assert.equal(decision.action, "block", tool);
+				assert.equal(decision.category, "credential");
+				assert.doesNotMatch(decision.reason, /mcp-auth/);
+			}
+			assert.deepEqual(classifyToolCall("read", { path: "~/.pi/agent/mcp-auth.json.example" }, { cwd: worktree, hasUI }), { action: "allow" });
+		}
+	});
+});
+
 test("environment handling that does not dump secrets is allowed", () => {
 	for (const command of ["set -euo pipefail; npm test", "env FOO=bar npm test", "cat .env.example", "echo $HOME", "printenv HOME"]) {
 		assert.deepEqual(bash(command), { action: "allow" }, command);

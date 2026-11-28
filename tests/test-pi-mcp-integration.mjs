@@ -32,13 +32,13 @@ const sdk = await jiti.import("@earendil-works/pi-coding-agent");
 const ai = await jiti.import("@earendil-works/pi-ai");
 const adapter = await jiti.import("pi-mcp-adapter");
 
-async function openSession({ approveTools = false, broker, blockNested = false, roots, project } = {}) {
-  const cwd = await mkdtemp(join(runDir, "workspace-"));
+async function openSession({ approveTools = false, broker, blockNested = false, roots, project, workspace, defer = false } = {}) {
+  const cwd = workspace ?? await mkdtemp(join(runDir, "workspace-"));
   const agentDir = join(cwd, "agent");
-  await mkdir(agentDir);
+  await mkdir(agentDir, { recursive: true });
   const log = join(cwd, "server.jsonl");
   const config = {
-    settings: { semanticSearch: false, hostConfigDiscovery: "off", autoAuth: false },
+    settings: { semanticSearch: false, hostConfigDiscovery: "off", autoAuth: false, deferWithMissingMetadata: defer },
     mcpServers: { fixture: { command: process.execPath, args: [fixture, log], approveTools, ...(roots === undefined ? {} : { roots }) } },
   };
   const previousCwd = process.cwd();
@@ -48,7 +48,8 @@ async function openSession({ approveTools = false, broker, blockNested = false, 
     process.chdir(previousCwd);
     if (previousMode === undefined) delete process.env.PI_MCP_CONFIG_MODE;
     else process.env.PI_MCP_CONFIG_MODE = previousMode;
-    process.env.PI_CODING_AGENT_DIR = previousAgentDir;
+    if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = previousAgentDir;
   };
   let session;
   let closed = false;
@@ -65,11 +66,11 @@ async function openSession({ approveTools = false, broker, blockNested = false, 
     }
   };
   try {
+    process.env.PI_CODING_AGENT_DIR = agentDir;
     if (project) {
       await writeFile(join(cwd, ".mcp.json"), JSON.stringify({ mcpServers: config.mcpServers }));
       await writeFile(join(agentDir, "mcp-adapter.json"), JSON.stringify({ settings: { ...config.settings, projectServers: project.policy }, mcpServers: {} }));
       delete process.env.PI_MCP_CONFIG_MODE;
-      process.env.PI_CODING_AGENT_DIR = agentDir;
       process.chdir(cwd);
     }
     const hooks = [];
@@ -115,6 +116,50 @@ async function openSession({ approveTools = false, broker, blockNested = false, 
     throw error;
   }
 }
+
+async function waitFor(check, description) {
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    if (await check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  assert.fail(`Timed out waiting for ${description}`);
+}
+
+test("cold lazy discovery starts a server, while the warm cache keeps it callable", async () => {
+  const cold = await openSession();
+  let cwd;
+  try {
+    cwd = cold.cwd;
+    await waitFor(async () => (await cold.events()).some((event) => event.event === "listed"), "cold discovery");
+    await waitFor(() => cold.session.getCallableToolNames().includes("mcp__fixture__echo"), "deferred tool registration");
+    assert.ok(!cold.session.getActiveToolNames().includes("mcp__fixture__echo"));
+    assert.equal((await cold.events()).filter((event) => event.event === "called").length, 0);
+  } finally { await cold.close(); }
+  const warm = await openSession({ workspace: cwd });
+  try {
+    await waitFor(() => warm.session.getCallableToolNames().includes("mcp__fixture__echo"), "cached tool registration");
+    // Allow scheduled startup work to run before checking for an absence.
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const before = (await warm.events()).filter((event) => event.event === "started").length;
+    assert.equal(before, 1, "warm cache must not start another fixture server before a call");
+    assert.ok(!warm.session.getActiveToolNames().includes("mcp__fixture__echo"));
+    assert.match(JSON.stringify(await warm.execute(...proxy)), /fixture:hello/);
+    assert.equal((await warm.events()).filter((event) => event.event === "started").length, before + 1);
+  } finally { await warm.close(); }
+});
+
+test("cold deferred discovery leaves the server stopped until an MCP call", async () => {
+  const harness = await openSession({ defer: true });
+  try {
+    assert.ok(harness.session.getActiveToolNames().includes("mcp"));
+    assert.ok(!harness.session.getCallableToolNames().includes("mcp__fixture__echo"));
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    assert.deepEqual(await harness.events(), []);
+    assert.match(JSON.stringify(await harness.execute(...proxy)), /fixture:hello/);
+    assert.equal((await harness.events()).filter((event) => event.event === "called").length, 1);
+  } finally { await harness.close(); }
+});
 
 const proxy = ["mcp", { server: "fixture", tool: "echo", args: { text: "hello" } }];
 const code = ["codemode", { code: 'return await tools.mcp__fixture__echo({ text: "hello" });' }];

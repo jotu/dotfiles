@@ -16,4 +16,4 @@ env -i HOME="$run_dir/home" TMPDIR="$run_dir/tmp" \
   MCP_TEST_PACKAGE_DIR="$packages" MCP_TEST_RUN_DIR="$run_dir" \
   PATH="$(dirname -- "$node_bin"):/usr/bin:/bin:/usr/sbin:/sbin" \
   "$node_bin" "$repo_root/tests/run-with-deadline.mjs" 120000 \
-    "$node_bin" --test "$repo_root/tests/test-pi-mcp-integration.mjs"
+    "$node_bin" --test "$repo_root/tests/test-pi-mcp-integration.mjs" "$repo_root/tests/test-pi-subagent-mcp-integration.mjs"
