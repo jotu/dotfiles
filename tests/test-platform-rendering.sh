@@ -65,6 +65,7 @@ for work_enabled in true false; do
   fi
 done
 
+# shellcheck disable=SC2043 # darwin is the only supported platform
 for os in darwin; do
   zsh_output="$tmp_dir/$os.zshrc"
   render "$os" dot_zshrc.tmpl "$zsh_output"

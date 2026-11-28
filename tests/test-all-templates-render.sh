@@ -14,6 +14,7 @@ fixture=tests/fixtures/chezmoi-data.json
 failures=0
 while IFS= read -r -d '' file; do
   [[ -f "$file" ]] || continue
+  # shellcheck disable=SC2043 # darwin is the only supported platform
   for os in darwin; do
     data="$(jq -c --arg os "$os" --arg src "$repo_root" \
       '. + {chezmoi: {os: $os, arch: "arm64", sourceDir: $src}}' "$fixture")"
