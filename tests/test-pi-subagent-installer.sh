@@ -106,6 +106,21 @@ env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$nested" bash "$in
 test "$(<"$target/index.ts")" = 'nested index'
 test "$(<"$target/agents.ts")" = 'nested agents'
 
+# Post-install sync also accepts Mise's non-global npm installation layout.
+modern="$tmp_dir/modern"
+make_source "$modern/node_modules/@earendil-works/pi-coding-agent/examples/extensions/subagent" modern
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$modern" \
+  FAKE_MISE_ROOT="$nested" bash "$installer"
+test "$(<"$target/index.ts")" = 'modern index'
+test "$(<"$target/agents.ts")" = 'modern agents'
+
+# Manual sync discovers the same layout through Mise and refreshes stale files.
+printf 'stale\n' >"$target/index.ts"
+printf 'stale\n' >"$target/agents.ts"
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer"
+test "$(<"$target/index.ts")" = 'modern index'
+test "$(<"$target/agents.ts")" = 'modern agents'
+
 # Finally, find the bundled source relative to the pi executable.
 pi_root="$tmp_dir/pi"
 make_source "$pi_root/examples/extensions/subagent" executable

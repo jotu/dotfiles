@@ -19,6 +19,10 @@ find_source_dir() {
       printf '%s\n' "$candidate_root/lib/node_modules/@earendil-works/pi-coding-agent/examples/extensions/subagent"
       return 0
     fi
+    if [ -d "$candidate_root/node_modules/@earendil-works/pi-coding-agent/examples/extensions/subagent" ]; then
+      printf '%s\n' "$candidate_root/node_modules/@earendil-works/pi-coding-agent/examples/extensions/subagent"
+      return 0
+    fi
     return 1
   }
 
