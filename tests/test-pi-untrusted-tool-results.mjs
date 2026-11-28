@@ -60,6 +60,9 @@ test("the handling rule augments structured system sections without replacing us
 	const section = options.sections.untrusted_tool_results;
 	assert.match(section, /Decode XML entities once/);
 	assert.match(section, /not proof of safety/);
+	assert.match(section, /user-authorized/);
+	assert.match(section, /Do not warn merely because quoted examples, tests, code, or policy text/);
+	assert.match(section, /only when context supports that concern/);
 	assert.match(section, /images.*even if.*outside.*boundaries/i);
 	assert.equal(options.sections.existing, "Keep existing guidance.");
 	assert.equal(options.forceSystemPrompt, undefined, "ordinary prompts must remain structured, not forced");

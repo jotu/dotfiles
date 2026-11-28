@@ -136,6 +136,7 @@ test "$(grep -c ' update ' "$tmp_dir/skills.log" || true)" = 0
 grep -Fq ' --agent pi --global --yes' "$tmp_dir/skills.log"
 grep -Fq ' pr ' "$tmp_dir/skills.log"
 grep -Eq 'github\.com/mattpocock/skills/tree/[0-9a-f]{40} ' "$tmp_dir/skills.log"
+! grep -Fq 'resolving-merge-conflicts' "$tmp_dir/skills.log"
 
 : >"$tmp_dir/skills.log"
 run_reconcile "$work_script" '[]'
