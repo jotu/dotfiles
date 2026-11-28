@@ -31,7 +31,7 @@ if [ -z "$token" ]; then
     '~/'*) gh_config_dir="$HOME/${gh_config_dir#'~/'}" ;;
   esac
   if ! token=$(GH_CONFIG_DIR="$gh_config_dir" gh auth token --hostname github.com 2>/dev/null) || [ -z "$token" ]; then
-    echo 'Unable to obtain a GitHub token from the selected gh profile.' >&2
+    echo "Unable to obtain a GitHub token from the selected gh profile ($gh_config_dir)." >&2
     exit 1
   fi
 fi

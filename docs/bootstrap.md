@@ -30,8 +30,10 @@ mise install ruby
 mise exec -- mise bootstrap packages status
 mise exec -- mise bootstrap packages apply --dry-run
 mise exec -- mise bootstrap packages apply
-mise install
+~/.local/bin/mise-github install
 ```
+
+`mise-github` supplies a scoped GitHub token so tool downloads avoid anonymous API rate limits; see [git-identity.md](git-identity.md).
 
 Mise installs the declared macOS formulae and casks into `/opt/homebrew`. Keep those declarations under Mise ownership: use Mise to upgrade them rather than running a general `brew upgrade`.
 
@@ -53,7 +55,7 @@ Keep the packages updated with Mise:
 
 ```bash
 mise exec -- mise bootstrap packages upgrade
-mise up
+mise-github up
 ```
 
 ## oMLX and Mise

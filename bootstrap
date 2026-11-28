@@ -66,6 +66,6 @@ cat <<'EOF'
    mise exec -- mise bootstrap packages apply --dry-run
 8. Install declared macOS packages:
    mise exec -- mise bootstrap packages apply
-9. Install remaining Mise-managed tools:
-   mise install
+9. Install remaining Mise-managed tools (mise-github authenticates GitHub downloads):
+   ~/.local/bin/mise-github install
 EOF

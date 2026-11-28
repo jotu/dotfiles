@@ -82,6 +82,20 @@ if env -i HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" GH_CALLED="$tmp/gh-call
   exit 1
 fi
 grep -q 'Unable to obtain a GitHub token' "$tmp/out"
+grep -qF "($tmp/home/" "$tmp/out"
+# Empty gh output and a missing gh binary also fail without launching Mise.
+printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/gh-empty"
+mkdir -p "$tmp/empty-bin" "$tmp/nogh"
+cp "$tmp/bin/mise" "$tmp/empty-bin/mise"; cp "$tmp/bin/gh-empty" "$tmp/empty-bin/gh"; chmod +x "$tmp/empty-bin/"*
+if env -i HOME="$tmp/home" PATH="$tmp/empty-bin:/usr/bin:/bin" bash "$tmp/mise-github" run fixture >/dev/null 2>&1; then
+  echo 'Empty token must fail.' >&2; exit 1
+fi
+if env -i HOME="$tmp/home" PATH="$tmp/nogh:/usr/bin:/bin" bash "$tmp/mise-github" run fixture >/dev/null 2>&1; then
+  echo 'Missing gh must fail.' >&2; exit 1
+fi
+status=0
+env -i HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" bash "$tmp/mise-github" >/dev/null 2>&1 || status=$?
+[ "$status" -eq 2 ] || { echo 'No arguments must exit 2.' >&2; exit 1; }
 if grep -q 'fixture-token' "$tmp/out"; then
   echo 'Credential leaked in output.' >&2
   exit 1
