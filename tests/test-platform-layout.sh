@@ -107,6 +107,9 @@ not_contains private_dot_gnupg/gpg-agent.conf.tmpl 'amd64'
 absent run_after_enable-ssh-agent.sh.tmpl
 absent dot_config/mise/tasks/proton
 contains .chezmoiremove '.config/mise/tasks/proton'
+for retired in .config/mise/scripts/pi-task.mjs .config/mise/tasks/osx/setup-rectangle .config/mise/tasks/osx/setup-sketchybar; do
+  contains .chezmoiremove "$retired"
+done
 not_contains private_dot_ssh/config.tmpl 'eq .chezmoi.os "darwin"'
 not_contains bootstrap 'omarchy install'
 contains run_onchange_after_sync-pi-subagent.sh.tmpl 'command -v pi >/dev/null 2>&1'

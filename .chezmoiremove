@@ -1,6 +1,11 @@
 # Retired Proton Pass CLI tasks.
 .config/mise/tasks/proton
 
+# Unmanaged leftovers from retired Pi and macOS setup tasks.
+.config/mise/scripts/pi-task.mjs
+.config/mise/tasks/osx/setup-rectangle
+.config/mise/tasks/osx/setup-sketchybar
+
 # Legacy home-level shell files, moved under ~/.config/{zsh,bash}/.
 .zsh_aliases
 .zsh_completions
