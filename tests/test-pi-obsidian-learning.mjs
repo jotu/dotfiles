@@ -80,14 +80,6 @@ test("/learn authorizes only its own started request", async () => {
 	await assert.rejects(session.save(), /No active \/learn/);
 });
 
-test("new user input revokes the active request before queued messages run", async () => {
-	const session = setup();
-	await session.command();
-	await session.start();
-	await session.event("input", { text: "another task", source: "interactive" });
-	await assert.rejects(session.save(), /No active \/learn/);
-});
-
 test("a failed template read can be retried during the same request", async () => {
 	let reads = 0;
 	const session = setup(async (_program, args) => {
@@ -128,32 +120,6 @@ test("an unrelated or transformed prompt cannot activate a pending capture", asy
 	await session.event("before_agent_start", { messageType: "user", prompt: "other prompt" });
 	await session.start();
 	await assert.rejects(session.save(), /No active \/learn/);
-});
-
-test("a learning prompt replaced at message end cannot authorize a save", async () => {
-	const session = setup();
-	await session.command();
-	await session.start();
-	session.replaceMessage("a different task");
-	await assert.rejects(session.save(), /No active \/learn/);
-});
-
-test("a learning prompt replaced by a context edit cannot authorize a save", async () => {
-	const session = setup();
-	await session.command();
-	await session.start();
-	session.editContext("a different task");
-	await assert.rejects(session.save(), /No active \/learn/);
-});
-
-test("tree navigation and session shutdown revoke active captures", async () => {
-	for (const event of ["session_tree", "session_shutdown"]) {
-		const session = setup();
-		await session.command();
-		await session.start();
-		await session.event(event);
-		await assert.rejects(session.save(), /No active \/learn/);
-	}
 });
 
 test("a cancelled save does not create a note or retain permission", async () => {
@@ -330,10 +296,22 @@ test("shutdown while waiting for idle prevents a delayed capture", async () => {
 	await assert.rejects(session.save(), /No active \/learn/);
 });
 
-test("a settled /learn request cannot authorize a later save", async () => {
-	const session = setup();
-	await session.command();
-	await session.start();
-	await session.event("agent_settled");
-	await assert.rejects(session.save(), /No active \/learn/);
+test("each revoking event leaves no active /learn capture", async (t) => {
+	const revocations = {
+		"new user input": (session) => session.event("input", { text: "another task", source: "interactive" }),
+		"user message replaced at message end": (session) => session.replaceMessage("a different task"),
+		"user message replaced by a context edit": (session) => session.editContext("a different task"),
+		"session tree navigation": (session) => session.event("session_tree"),
+		"session shutdown": (session) => session.event("session_shutdown"),
+		"agent settled": (session) => session.event("agent_settled"),
+	};
+	for (const [name, revoke] of Object.entries(revocations)) {
+		await t.test(name, async () => {
+			const session = setup();
+			await session.command();
+			await session.start();
+			await revoke(session);
+			await assert.rejects(session.save(), /No active \/learn/);
+		});
+	}
 });

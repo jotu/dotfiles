@@ -1,0 +1,22 @@
+exports[`widget text for token count and context window combinations 1`] = `
+124999 / 200000 -> SMART ZONE · 124,999 tokens
+125000 / 200000 -> FOCUS DRIFT · 125,000 tokens
+150000 / 200000 -> FOCUS DRIFT · 150,000 tokens
+150001 / 200000 -> REFOCUS · 150,001 tokens — /compact or /new
+20479 / 40960 -> CONTEXT CAPACITY (estimate) · 20,479 / 40,960 tokens (49%)
+20480 / 40960 -> CONTEXT CAPACITY (estimate) · 20,480 / 40,960 tokens (50%) — consider /compact or /new
+30000 / 40960 -> CONTEXT CAPACITY (estimate) · 30,000 / 40,960 tokens (73%) — consider /compact or /new
+100000 / 199999 -> CONTEXT CAPACITY (estimate) · 100,000 / 199,999 tokens (50%) — consider /compact or /new
+100000 / 200000 -> SMART ZONE · 100,000 tokens
+30000 / 1000000 -> SMART ZONE · 30,000 tokens
+123 / undefined -> CONTEXT LIMIT UNKNOWN · 123 tokens
+123 / 0 -> CONTEXT LIMIT UNKNOWN · 123 tokens
+123 / -1 -> CONTEXT LIMIT UNKNOWN · 123 tokens
+123 / NaN -> CONTEXT LIMIT UNKNOWN · 123 tokens
+123 / Infinity -> CONTEXT LIMIT UNKNOWN · 123 tokens
+undefined / 40960 -> CONTEXT USAGE PENDING
+null / 40960 -> CONTEXT USAGE PENDING
+-1 / 40960 -> CONTEXT USAGE PENDING
+NaN / 40960 -> CONTEXT USAGE PENDING
+Infinity / 40960 -> CONTEXT USAGE PENDING
+`;

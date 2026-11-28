@@ -2,166 +2,88 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import smartZoneExtension from "../dot_pi/agent/extensions/smart-zone.ts";
 
-function createExtension() {
+function setup(tokens, contextWindow) {
   const handlers = new Map();
-  smartZoneExtension({
-    on(event, handler) {
-      handlers.set(event, handler);
-    },
-  });
-  return handlers;
-}
-
-function createContext(tokens, contextWindow = 200_000) {
-  let currentTokens = tokens;
-  let currentWindow = contextWindow;
-  let widget;
-  return {
-    context: {
-      hasUI: true,
-      ui: {
-        setWidget(key, content, options) {
-          widget = { key, content, options };
-        },
-      },
-      getContextUsage() {
-        return currentTokens === undefined
-          ? undefined
-          : { tokens: currentTokens, contextWindow: currentWindow, percent: currentTokens / currentWindow * 100 };
-      },
-    },
-    getWidget: () => widget,
-    setTokens: (nextTokens) => {
-      currentTokens = nextTokens;
-    },
-    setWindow: (nextWindow) => {
-      currentWindow = nextWindow;
-    },
+  smartZoneExtension({ on: (event, handler) => handlers.set(event, handler) });
+  const state = { tokens, contextWindow, widget: undefined };
+  const context = {
+    hasUI: true,
+    ui: { setWidget: (key, content, options) => (state.widget = { key, content, options }) },
+    getContextUsage: () =>
+      state.tokens === undefined
+        ? undefined
+        : { tokens: state.tokens, contextWindow: state.contextWindow, percent: (state.tokens / state.contextWindow) * 100 },
   };
+  const fire = (event) => {
+    const handler = handlers.get(event);
+    if (!handler) throw new Error(`handler not registered: ${event}`);
+    return handler({}, context);
+  };
+  return { state, fire };
 }
 
-test("shows the smart-zone label and current context count below 125k", async () => {
-  const handlers = createExtension();
-  const { context, getWidget } = createContext(124_999);
-
-  await handlers.get("turn_end")({}, context);
-
-  assert.deepEqual(getWidget(), {
-    key: "smart-zone",
-    content: ["SMART ZONE · 124,999 tokens"],
-    options: { placement: "aboveEditor" },
-  });
-});
-
-test("marks the transition band through 150k and recommends a reset above it", async () => {
-  const handlers = createExtension();
+test("widget text for token count and context window combinations", async (t) => {
   const cases = [
-    [125_000, "FOCUS DRIFT · 125,000 tokens"],
-    [150_000, "FOCUS DRIFT · 150,000 tokens"],
-    [150_001, "REFOCUS · 150,001 tokens — /compact or /new"],
+    [124_999, 200_000], [125_000, 200_000], [150_000, 200_000], [150_001, 200_000],
+    [20_479, 40_960], [20_480, 40_960], [30_000, 40_960],
+    [100_000, 199_999], [100_000, 200_000], [30_000, 1_000_000],
+    [123, undefined], [123, 0], [123, -1], [123, NaN], [123, Infinity],
+    [undefined, 40_960], [null, 40_960], [-1, 40_960], [NaN, 40_960], [Infinity, 40_960],
   ];
-
-  for (const [tokens, expected] of cases) {
-    const { context, getWidget } = createContext(tokens);
-    await handlers.get("turn_end")({}, context);
-    assert.equal(getWidget()?.content[0], expected);
+  const rows = [];
+  for (const [tokens, window] of cases) {
+    const { state, fire } = setup(tokens, window);
+    await fire("turn_end");
+    assert.equal(state.widget.key, "smart-zone");
+    assert.deepEqual(state.widget.options, { placement: "aboveEditor" });
+    rows.push(`${tokens} / ${window} -> ${state.widget.content.join(" | ")}`);
   }
+  t.assert.snapshot(rows.join("\n"), { serializers: [(value) => value] });
 });
 
-test("shows small-model capacity and warns from half the context window", async () => {
-  const handlers = createExtension();
-  const { context, getWidget, setTokens } = createContext(20_479, 40_960);
+test("lifecycle events refresh, clear stale usage, and clear the widget", async () => {
+  const { state, fire } = setup(100_000, 200_000);
+  const text = () => state.widget?.content?.[0];
 
-  await handlers.get("turn_end")({}, context);
-  assert.equal(getWidget()?.content[0], "CONTEXT CAPACITY (estimate) · 20,479 / 40,960 tokens (49%)");
+  await fire("session_start");
+  assert.match(text(), /^SMART ZONE/);
 
-  setTokens(20_480);
-  await handlers.get("turn_end")({}, context);
-  assert.equal(getWidget()?.content[0], "CONTEXT CAPACITY (estimate) · 20,480 / 40,960 tokens (50%) — consider /compact or /new");
-});
+  state.tokens = 130_000;
+  await fire("model_select");
+  assert.match(text(), /^FOCUS DRIFT/);
 
-test("model selection updates the capacity display for the reported context window", async () => {
-  const handlers = createExtension();
-  const { context, getWidget, setWindow } = createContext(30_000);
-  await handlers.get("session_start")({}, context);
-  assert.match(getWidget()?.content[0], /^SMART ZONE/);
+  state.tokens = 160_000;
+  await fire("turn_end");
+  assert.match(text(), /^REFOCUS/);
 
-  setWindow(40_960);
-  await handlers.get("model_select")({}, context);
-  assert.equal(getWidget()?.content[0], "CONTEXT CAPACITY (estimate) · 30,000 / 40,960 tokens (73%) — consider /compact or /new");
+  state.tokens = 100_000;
+  await fire("session_tree");
+  assert.match(text(), /^SMART ZONE/);
 
-  setWindow(1_000_000);
-  await handlers.get("model_select")({}, context);
-  assert.match(getWidget()?.content[0], /^SMART ZONE/);
-});
+  state.contextWindow = 40_960;
+  state.tokens = 30_000;
+  await fire("model_select");
+  assert.equal(text(), "CONTEXT CAPACITY (estimate) · 30,000 / 40,960 tokens (73%) — consider /compact or /new");
 
-test("switches from capacity to the original zone at a 200k context window", async () => {
-  const handlers = createExtension();
-  const { context, getWidget, setWindow } = createContext(100_000, 199_999);
-  await handlers.get("turn_end")({}, context);
-  assert.match(getWidget()?.content[0], /^CONTEXT CAPACITY/);
+  state.contextWindow = 1_000_000;
+  await fire("model_select");
+  assert.match(text(), /^SMART ZONE/);
 
-  setWindow(200_000);
-  await handlers.get("model_select")({}, context);
-  assert.match(getWidget()?.content[0], /^SMART ZONE/);
-});
+  state.contextWindow = 199_999;
+  state.tokens = 100_000;
+  await fire("turn_end");
+  assert.match(text(), /^CONTEXT CAPACITY/);
 
-test("missing or invalid context information does not claim a zone", async () => {
-  const handlers = createExtension();
-  for (const window of [undefined, 0, -1, NaN, Infinity]) {
-    const { context, getWidget, setWindow } = createContext(123);
-    setWindow(window);
-    await handlers.get("turn_end")({}, context);
-    assert.equal(getWidget()?.content[0], "CONTEXT LIMIT UNKNOWN · 123 tokens");
-  }
-  for (const tokens of [undefined, null, -1, NaN, Infinity]) {
-    const { context, getWidget } = createContext(tokens, 40_960);
-    await handlers.get("turn_end")({}, context);
-    assert.equal(getWidget()?.content[0], "CONTEXT USAGE PENDING");
-  }
-});
+  state.contextWindow = 200_000;
+  await fire("model_select");
+  assert.match(text(), /^SMART ZONE/);
 
-test("clears stale context usage after compaction until fresh usage arrives", async () => {
-  const handlers = createExtension();
-  const { context, getWidget, setTokens } = createContext(160_000);
+  state.tokens = 160_000;
+  await fire("turn_end");
+  state.tokens = null;
+  await fire("session_compact");
+  assert.deepEqual(state.widget, { key: "smart-zone", content: ["CONTEXT USAGE PENDING"], options: { placement: "aboveEditor" } });
 
-  await handlers.get("turn_end")({}, context);
-  assert.match(getWidget()?.content[0], /^REFOCUS/);
-
-  setTokens(null);
-  await handlers.get("session_compact")({}, context);
-
-  assert.deepEqual(getWidget(), {
-    key: "smart-zone",
-    content: ["CONTEXT USAGE PENDING"],
-    options: { placement: "aboveEditor" },
-  });
-});
-
-test("refreshes the widget on session start and model selection, then clears it on shutdown", async () => {
-  const handlers = createExtension();
-  const { context, getWidget, setTokens } = createContext(100_000);
-
-  await handlers.get("session_start")({}, context);
-  assert.match(getWidget()?.content[0], /^SMART ZONE/);
-
-  setTokens(130_000);
-  await handlers.get("model_select")({}, context);
-  assert.match(getWidget()?.content[0], /^FOCUS DRIFT/);
-
-  await handlers.get("session_shutdown")({}, context);
-  assert.deepEqual(getWidget(), { key: "smart-zone", content: undefined, options: undefined });
-});
-
-test("refreshes the widget when the active session branch changes", async () => {
-  const handlers = createExtension();
-  const { context, getWidget, setTokens } = createContext(160_000);
-
-  await handlers.get("turn_end")({}, context);
-  assert.match(getWidget()?.content[0], /^REFOCUS/);
-
-  setTokens(100_000);
-  await handlers.get("session_tree")?.({}, context);
-
-  assert.match(getWidget()?.content[0], /^SMART ZONE/);
+  await fire("session_shutdown");
+  assert.deepEqual(state.widget, { key: "smart-zone", content: undefined, options: undefined });
 });
