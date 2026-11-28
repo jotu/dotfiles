@@ -41,6 +41,10 @@
       "matchManagers": ["mise", "custom.regex"],
       "matchDatasources": ["node-version", "python-version"],
       "groupName": "Runtime versions"
+    },
+    {
+      "matchDepNames": ["hk", "jdx/hk"],
+      "groupName": "hk"
     }
   ],
   "customManagers": [
@@ -104,6 +108,7 @@
         "(?:^|\\n)yarn\\s*=\\s*\\\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\\\""
       ],
       "depNameTemplate": "yarn",
+      "packageNameTemplate": "@yarnpkg/cli-dist",
       "datasourceTemplate": "npm"
     },
     {
@@ -119,11 +124,21 @@
       "customType": "regex",
       "description": "Update the pinned skills CLI in Pi skill management scripts",
       "managerFilePatterns": [
-        "/^dot_config\\/mise\\/scripts\\/executable_manage-matt-pi-skills(?:\\.tmpl)?$/"
+        "/^dot_config\\/mise\\/scripts\\/executable_manage-(?:matt-pi-skills\\.tmpl|socratic-tutor-skill)$/"
       ],
       "matchStrings": ["skills@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       "depNameTemplate": "skills",
       "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "Update hk's Pkl package pin",
+      "managerFilePatterns": ["/^hk\\.pkl$/"],
+      "matchStrings": ["amends \\\"package://github\\.com/jdx/hk/releases/download/v(?<currentValue>\\d+\\.\\d+\\.\\d+)/hk@\\d+\\.\\d+\\.\\d+#/Config\\.pkl\\\""],
+      "depNameTemplate": "hk",
+      "packageNameTemplate": "jdx/hk",
+      "datasourceTemplate": "github-releases",
+      "autoReplaceStringTemplate": "amends \"package://github.com/jdx/hk/releases/download/v{{{newValue}}}/hk@{{{newValue}}}#/Config.pkl\""
     },
     {
       "customType": "regex",

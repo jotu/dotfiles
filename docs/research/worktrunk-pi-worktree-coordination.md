@@ -18,7 +18,7 @@ squash = true
 rebase = true
 ```
 
-This keeps checkouts outside repository folders under the hidden `~/.worktrunk` directory. The template exposes `owner` and `repo`; confirm the rendered path for a repository without a remote before standardizing it. The Chezmoi source at `dot_config/worktrunk/config.toml` now sets this path and retains the `s` alias. On macOS, `mise` pins the Worktrunk CLI to v0.82.0; Omarchy continues to manage the Linux package. [Worktrunk configuration](https://worktrunk.dev/config/#worktree-path-template), [merge settings](https://worktrunk.dev/config/#merge)
+This keeps checkouts outside repository folders under the hidden `~/.worktrunk` directory. The template exposes `owner` and `repo`; confirm the rendered path for a repository without a remote before standardizing it. The Chezmoi source at `dot_config/worktrunk/config.toml` now sets this path and retains the `s` alias. On macOS, `mise` pins the Worktrunk CLI to v0.83.0; Omarchy continues to manage the Linux package. [Worktrunk configuration](https://worktrunk.dev/config/#worktree-path-template), [merge settings](https://worktrunk.dev/config/#merge)
 
 mise inherits trust for the same config path in linked Git worktrees after the repository's main checkout grants trust. Run `mise trust` there; you do not need to add `~/.worktrunk` to a global trust list. Paranoid mode disables inherited worktree trust, so trust each config explicitly. [mise configuration trust](https://mise.jdx.dev/security.html#configuration-trust)
 

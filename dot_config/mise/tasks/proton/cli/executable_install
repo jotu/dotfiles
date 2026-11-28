@@ -3,13 +3,13 @@
 set -euo pipefail
 
 # Pinned from Proton's stable manifest: https://proton.me/download/pass-cli/versions.json
-version="2.3.3"
+version="2.7.1"
 base_url="https://proton.me/download/pass-cli/$version"
 
 case "$(uname -s):$(uname -m)" in
   Darwin:arm64)
     asset="pass-cli-macos-aarch64"
-    expected_sha256="3281587ac9c50ae2f1604ba75e9d1d39b6debb221b65a6cc56f64d626ede3dbc"
+    expected_sha256="0f5f749372c77f279f92463c56c3dda777fc3157e5f90ef49ade17bca7e46ba3"
     ;;
   *)
     printf 'Unsupported Proton Pass CLI platform: %s:%s\n' "$(uname -s)" "$(uname -m)" >&2

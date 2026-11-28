@@ -78,6 +78,7 @@ check_templated_zsh dot_config/zsh/aliases.zsh.tmpl
 check_templated_zsh dot_config/zsh/completions.zsh.tmpl
 check_templated_zsh dot_config/zsh/daily.zsh.tmpl
 
+contains .github/workflows/scorecard.yml 'fail_on_publish_error: true'
 contains .chezmoiignore 'renovate.json'
 not_contains .chezmoiignore '.zshrc'
 not_contains bootstrap 'omarchy pkg add zsh'
@@ -144,7 +145,7 @@ not_contains private_dot_gnupg/gpg-agent.conf.tmpl 'amd64'
 not_contains dot_config/mise/tasks/proton/cli/executable_install 'Darwin:x86_64'
 bash -n "$repo_root/dot_config/mise/tasks/proton/cli/executable_install"
 bash -n "$repo_root/dot_config/mise/tasks/proton/cli/executable_update"
-contains dot_config/mise/tasks/proton/cli/executable_install 'version="2.3.3"'
+contains dot_config/mise/tasks/proton/cli/executable_install 'version="2.7.1"'
 contains dot_config/mise/tasks/proton/cli/executable_install 'expected_sha256='
 contains dot_config/mise/tasks/proton/cli/executable_install 'curl --fail --silent --show-error'
 contains dot_config/mise/tasks/proton/cli/executable_update 'pass-cli update "$@"'
@@ -158,7 +159,7 @@ not_contains dot_config/mise/conf.d/00-base.toml.tmpl 'brew "mise"'
 not_contains bootstrap 'omarchy install'
 contains run_onchange_after_sync-pi-subagent.sh.tmpl 'command -v pi >/dev/null 2>&1'
 not_contains dot_config/mise/conf.d/00-base.toml.tmpl 'Omarchy'
-contains dot_config/mise/conf.d/00-base.toml.tmpl '"github:max-sixty/worktrunk" = "0.82.0"'
+grep -Eq '^"github:max-sixty/worktrunk" = "[0-9]+\.[0-9]+\.[0-9]+"$' "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" || fail 'Worktrunk must be pinned to an exact version'
 not_contains dot_config/mise/conf.d/00-base.toml.tmpl 'go:github.com/Gaurav-Gosain/tuios/cmd/tuios'
 contains dot_config/mise/conf.d/00-base.toml.tmpl 'aqua:cli/cli'
 not_contains bootstrap 'omarchy pkg add worktrunk'

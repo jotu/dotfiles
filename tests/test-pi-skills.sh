@@ -103,13 +103,15 @@ assert.ok(!workSettings.skills.includes(`-${sharedHome}/.pi/agent/skills/pr`),
 assert.deepEqual(expected.filter((entry) => !entry.endsWith("/pr") && !workSettings.skills.includes(entry)), [],
   "work profile must exclude other shared Matt skills");
 const packageSources = (settings) => settings.packages?.map(({ source }) => source);
+const adapter = fs.readFileSync(templatePath, "utf8").match(/npm:pi-mcp-adapter@\d+\.\d+\.\d+/g) ?? [];
+assert.equal(adapter.length, 1, "adapter must have one exact version pin");
 assert.deepEqual(packageSources(sharedSettings), [
   "npm:pi-copilot-usage@1.0.0",
-  "npm:pi-mcp-adapter@3.2.0",
+  adapter[0],
 ], "personal Pi package allowlist");
 assert.deepEqual(packageSources(workSettings), [
   "npm:pi-chatgpt-limit@0.3.1",
-  "npm:pi-mcp-adapter@3.2.0",
+  adapter[0],
 ], "work Pi package allowlist");
 const freshSettings = renderSettings(path.join(tmpDir, "fresh-home"));
 assert.deepEqual(freshSettings.skills, [], "fresh installs must keep native Pi skills discoverable");
@@ -159,7 +161,7 @@ run_update() {
 run_reconcile "$personal_script" '[]'
 test "$(grep -c ' add ' "$tmp_dir/skills.log")" = 1
 test "$(grep -c ' update ' "$tmp_dir/skills.log" || true)" = 0
-grep -Fq 'https://github.com/mattpocock/skills/tree/49dd158d1076134a641b33efb035946536778336' "$tmp_dir/skills.log"
+grep -Fq 'https://github.com/mattpocock/skills/tree/bbadaa631c37af594e5a05c9cefacd9956136b18' "$tmp_dir/skills.log"
 grep -Fq ' --agent pi --global --yes' "$tmp_dir/skills.log"
 grep -Fq ' implement-spec ' "$tmp_dir/skills.log"
 grep -Fq ' retro ' "$tmp_dir/skills.log"
@@ -176,7 +178,7 @@ test "$(grep -c ' pr ' "$tmp_dir/skills.log" || true)" = 0
 run_reconcile "$personal_script" '[{"name":"node","version":"22.0.0"}]'
 test "$(grep -c ' add ' "$tmp_dir/skills.log")" = 2
 test "$(grep -c ' update ' "$tmp_dir/skills.log" || true)" = 0
-grep -Fq ' add https://github.com/mattpocock/skills/tree/49dd158d1076134a641b33efb035946536778336 --skill ask-matt --agent pi --global --yes' "$tmp_dir/skills.log"
+grep -Fq ' add https://github.com/mattpocock/skills/tree/bbadaa631c37af594e5a05c9cefacd9956136b18 --skill ask-matt --agent pi --global --yes' "$tmp_dir/skills.log"
 test "$(grep -c -- '--agent pi --global --yes' "$tmp_dir/skills.log")" = 2
 grep -Fq 'ask-matt' "$tmp_dir/skills.log"
 
@@ -203,7 +205,7 @@ rmdir "$tmp_dir/home/.agents/skills/ask-matt"
 run_update "$personal_script"
 test "$(grep -c ' add ' "$tmp_dir/skills.log")" = 1
 test "$(grep -c ' update ' "$tmp_dir/skills.log" || true)" = 0
-grep -Fq ' add https://github.com/mattpocock/skills/tree/49dd158d1076134a641b33efb035946536778336 --skill ask-matt --agent pi --global --yes' "$tmp_dir/skills.log"
+grep -Fq ' add https://github.com/mattpocock/skills/tree/bbadaa631c37af594e5a05c9cefacd9956136b18 --skill ask-matt --agent pi --global --yes' "$tmp_dir/skills.log"
 
 : >"$tmp_dir/skills.log"
 FAKE_SKILLS_JSON='[{"name":"pr","source":"mattpocock/skills"}]' run_update "$work_script"

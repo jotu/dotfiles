@@ -6,7 +6,7 @@ set -euo pipefail
 # Review upstream changes before advancing this immutable reference.
 ref=469868f4489cbdbe178c775a0af05bb6bef63689
 source_repo="https://github.com/janestreet/agent_skills/tree/$ref"
-cli=(npx --yes skills@1.7.6)
+cli=(npx --yes skills@1.9.1)
 skill=socratic-tutor
 
 if ! command -v pi >/dev/null 2>&1; then

@@ -1,8 +1,8 @@
 [tools]
-chezmoi = "2.74.1"
+chezmoi = "2.74.2"
 node = "22.23.5"
-vale = "3.27.0"
-hk = "2.13.0"
+vale = "3.29.0"
+hk = "2.14.0"
 pkl = "0.33.1"
 
 [tasks."test:platform"]
@@ -40,6 +40,15 @@ run = "bash tests/test-pi-subagent-installer.sh"
 [tasks."test:pi:renovate"]
 description = "Test Renovate's Pi version extraction contract offline"
 run = "node --test tests/test-pi-renovate.mjs"
+
+# Opt-in: install reviewed candidate packages separately, never from this task.
+[tasks."test:pi:mcp:integration"]
+description = "Test candidate MCP execution and denial with isolated local fixtures"
+run = 'bash tests/run-pi-mcp-integration.sh "${PI_MCP_TEST_PACKAGES:?Set the approved candidate package directory}"'
+
+[tasks."test:process-deadline"]
+description = "Test bounded test-process and fixture cleanup without network access"
+run = "node --test tests/test-run-with-deadline.mjs"
 
 [tasks."test:pi:smart-zone"]
 description = "Test the Pi smart-zone context status extension"
@@ -87,6 +96,7 @@ depends = [
   "test:pi:skills",
   "test:pi:subagent-installer",
   "test:pi:renovate",
+  "test:process-deadline",
   "test:pi:smart-zone",
   "test:pi:obsidian-learning",
   "test:pi:safety-gate",

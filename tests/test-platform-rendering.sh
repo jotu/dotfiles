@@ -158,7 +158,7 @@ for work_enabled in true false; do
     check_json "$settings_output" '.enabledModels | contains(["github-copilot/gpt-6.1-terra", "github-copilot/claude-sonnet-5.5"])' 'personal model scope keeps sonnet'
     check_json "$settings_output" '.defaultThinkingLevel == "medium"' 'personal thinking level'
   fi
-  check_json "$settings_output" '[.packages[].source] | contains(["npm:pi-mcp-adapter@3.2.0"])' 'mcp adapter'
+  check_json "$settings_output" '[.packages[].source | select(test("^npm:pi-mcp-adapter@[0-9]+\\.[0-9]+\\.[0-9]+$"))] | length == 1' 'mcp adapter'
   check_json "$settings_output" "([.packages[].source] | contains([\"npm:pi-chatgpt-limit@0.3.1\"])) == $work_enabled" 'chatgpt-limit follows work.enable'
 done
 

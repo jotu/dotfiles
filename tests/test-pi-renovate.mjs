@@ -47,6 +47,37 @@ test("Pi has an explicit non-automerge grouping rule", () => {
   assert.equal(rules[0].automerge, false);
 });
 
+test("Renovate tracks Yarn Berry and both skill CLI pins", async () => {
+  const yarn = config.customManagers.find((manager) => manager.description === "Update Yarn's exact mise version pin");
+  assert.equal(yarn.packageNameTemplate, "@yarnpkg/cli-dist");
+  assert.equal(yarn.datasourceTemplate, "npm");
+  assert.equal([...template.matchAll(new RegExp(yarn.matchStrings[0], "g"))].length, 1);
+
+  const skills = config.customManagers.find((manager) => manager.depNameTemplate === "skills");
+  for (const path of ["dot_config/mise/scripts/executable_manage-matt-pi-skills.tmpl", "dot_config/mise/scripts/executable_manage-socratic-tutor-skill"]) {
+    assert.ok(skills.managerFilePatterns.some((pattern) => new RegExp(pattern.slice(1, -1)).test(path)), `${path} is tracked`);
+    const source = await readFile(new URL(`../${path}`, import.meta.url), "utf8");
+    assert.equal([...source.matchAll(new RegExp(skills.matchStrings[0], "g"))].length, 1);
+  }
+});
+
+test("Renovate updates both hk package references and keeps the CLI pin aligned", async () => {
+  const manager = config.customManagers.find((item) => item.description === "Update hk's Pkl package pin");
+  assert.ok(manager);
+  assert.ok(manager.managerFilePatterns.some((pattern) => new RegExp(pattern.slice(1, -1)).test("hk.pkl")));
+  const pkl = await readFile(new URL("../hk.pkl", import.meta.url), "utf8");
+  const mise = await readFile(new URL("../mise.toml", import.meta.url), "utf8");
+  const matches = [...pkl.matchAll(new RegExp(manager.matchStrings[0], "g"))];
+  assert.equal(matches.length, 1);
+  const version = matches[0].groups.currentValue;
+  assert.match(pkl, new RegExp(`hk@${version.replaceAll(".", "\\.")}#/Config\\.pkl`));
+  assert.equal(mise.match(/^hk\s*=\s*"([^"]+)"/m)?.[1], version);
+  const replacement = manager.autoReplaceStringTemplate.replaceAll("{{{newValue}}}", "2.99.0");
+  const updated = pkl.replace(new RegExp(manager.matchStrings[0]), replacement);
+  assert.match(updated, /releases\/download\/v2\.99\.0\/hk@2\.99\.0#\/Config\.pkl/);
+  assert.ok(config.packageRules.some((rule) => rule.groupName === "hk" && rule.matchDepNames?.includes("hk")));
+});
+
 test("rendered profiles pin Pi only where Mise owns it", () => {
   for (const os of ["darwin"]) {
     for (const work of [false, true]) {
