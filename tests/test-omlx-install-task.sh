@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Run the rendered omlx:install task against fake brew and git commands.
+set -euo pipefail
+repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/bin"
+data=$(jq -c '.work.enable = false | .chezmoi = {os: "darwin", arch: "arm64"}' "$repo_root/tests/fixtures/chezmoi-data.json")
+chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" --override-data "$data" \
+  --file "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" >"$tmp/base.toml"
+yq -p toml -oy -r '.tasks."omlx:install".run' "$tmp/base.toml" >"$tmp/task.sh"
+pinned=$(sed -n 's/.*tap_commit="\([0-9a-f]*\)".*/\1/p' "$tmp/task.sh")
+cat >"$tmp/bin/brew" <<'MOCK'
+#!/bin/sh
+case "$1" in
+  tap) printf 'jundot/omlx\n' ;;
+  --repository) printf '%s\n' "$FAKE_TAP_DIR" ;;
+  list) [ "$2" = --versions ] && printf 'omlx 0.8.0\n'; exit 0 ;;
+  install) printf 'install\n' >>"$FAKE_LOG" ;;
+esac
+MOCK
+cat >"$tmp/bin/git" <<'MOCK'
+#!/bin/sh
+shift 2
+case "$1" in
+  status) printf '%s' "$FAKE_DIRTY" ;;
+  rev-parse) cat "$FAKE_HEAD" ;;
+  fetch) printf 'fetch\n' >>"$FAKE_LOG" ;;
+  checkout) printf '%s\n' "$FAKE_PINNED" >"$FAKE_HEAD"; printf 'checkout\n' >>"$FAKE_LOG" ;;
+esac
+MOCK
+chmod +x "$tmp/bin/"*
+run_task() {
+  : >"$tmp/log"; printf '%s\n' "$2" >"$tmp/head"
+  env -i PATH="$tmp/bin:/usr/bin:/bin" FAKE_TAP_DIR="$tmp/tap" FAKE_DIRTY="$1" FAKE_HEAD="$tmp/head" \
+    FAKE_PINNED="$pinned" FAKE_LOG="$tmp/log" sh "$tmp/task.sh"
+}
+# A dirty tap is rejected before any change.
+if run_task ' M Formula/omlx.rb' "$pinned" >"$tmp/out" 2>&1; then echo 'Dirty tap must fail.' >&2; exit 1; fi
+grep -q 'local changes' "$tmp/out"
+[ ! -s "$tmp/log" ] || { echo 'A dirty tap must not be changed.' >&2; exit 1; }
+# A clean tap at another commit is moved to the pin before reporting the version.
+run_task '' deadbeef >"$tmp/out"
+grep -q checkout "$tmp/log"
+grep -q "pinned at $pinned" "$tmp/out"
+grep -q 'omlx 0.8.0' "$tmp/out"
+printf 'oMLX install task checks passed.\n'

@@ -11,8 +11,13 @@ permissions:
 
 jobs:
   test:
-    name: Run offline tests
-    runs-on: ubuntu-latest
+    name: Run offline tests (${{ matrix.os }})
+    # The dotfiles target macOS, so test there as well as on Linux.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     env:
       MISE_ENABLE_TOOLS: chezmoi,node,vale
 

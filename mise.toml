@@ -21,6 +21,10 @@ run = "bash tests/test-shell-startup.sh"
 description = "Test scoped Mise GitHub authentication with fixture credentials"
 run = "bash tests/test-mise-github-auth.sh"
 
+[tasks."test:omlx:install"]
+description = "Test the oMLX install task against fake brew and git"
+run = "bash tests/test-omlx-install-task.sh"
+
 [tasks."test:pi-mcp-defaults"]
 description = "Test the managed MCP adapter semantic-search default"
 run = "bash tests/test-pi-mcp-adapter-defaults.sh"
@@ -107,6 +111,7 @@ depends = [
   "test:shell",
   "test:mise-github",
   "test:pi-mcp-defaults",
+  "test:omlx:install",
   "test:omlx:model",
   "test:omlx:profile",
   "test:templates",

@@ -524,14 +524,23 @@ run = '''
   fi
 
   tap_dir="$(brew --repository "$tap")"
+  if [ -n "$(git -C "$tap_dir" status --porcelain)" ]; then
+    echo "ERROR: $tap_dir has local changes; inspect or discard them before installing" >&2
+    exit 1
+  fi
   if [ "$(git -C "$tap_dir" rev-parse HEAD)" != "$tap_commit" ]; then
     git -C "$tap_dir" fetch --quiet origin "$tap_commit"
     git -C "$tap_dir" checkout --quiet "$tap_commit"
+  fi
+  if [ "$(git -C "$tap_dir" rev-parse HEAD)" != "$tap_commit" ]; then
+    echo "ERROR: $tap is not at the pinned commit $tap_commit" >&2
+    exit 1
   fi
 
   if ! brew list --formula omlx >/dev/null 2>&1; then
     brew install "$tap/omlx"
   fi
+  echo "oMLX installed: $(brew list --versions omlx); formula pinned at $tap_commit"
 '''
 {{- end }}
 
