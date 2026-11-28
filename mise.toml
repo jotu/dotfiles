@@ -21,6 +21,10 @@ run = "bash tests/test-shell-startup.sh"
 description = "Test scoped Mise GitHub authentication with fixture credentials"
 run = "bash tests/test-mise-github-auth.sh"
 
+[tasks."test:pi-mcp-defaults"]
+description = "Test the managed MCP adapter semantic-search default"
+run = "bash tests/test-pi-mcp-adapter-defaults.sh"
+
 [tasks."test:platform:render"]
 description = "Render and validate macOS platform templates"
 run = "bash tests/test-platform-rendering.sh"
@@ -102,6 +106,7 @@ depends = [
   "test:profiles",
   "test:shell",
   "test:mise-github",
+  "test:pi-mcp-defaults",
   "test:omlx:model",
   "test:omlx:profile",
   "test:templates",

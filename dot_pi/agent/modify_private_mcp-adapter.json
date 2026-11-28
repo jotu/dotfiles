@@ -1,0 +1,20 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+Default MCP semantic search to off in ~/.pi/agent/mcp-adapter.json. Adapter 7 enables it
+for every enabled server when Pi has a credential, which can send tool metadata to a
+hosted classifier. An existing semanticSearch value is the user's choice and is kept,
+as are servers and every other setting.
+*/ -}}
+{{- $current := dict -}}
+{{- if and .chezmoi.stdin (ne (trim .chezmoi.stdin) "") -}}
+{{-   $current = fromJsonc (trimPrefix "\ufeff" .chezmoi.stdin) -}}
+{{- end -}}
+{{- $settings := dict -}}
+{{- if hasKey $current "settings" -}}
+{{-   $settings = get $current "settings" -}}
+{{- end -}}
+{{- if not (hasKey $settings "semanticSearch") -}}
+{{-   $_ := set $settings "semanticSearch" false -}}
+{{- end -}}
+{{- $_ := set $current "settings" $settings -}}
+{{- $current | toPrettyJson | trimSuffix "\n" -}}
