@@ -66,6 +66,15 @@ run = "bash tests/vale-new-findings.sh origin/main"
 description = "Test Pi safety-gate decisions for local work and remote access"
 run = "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/test-pi-safety-gate.mjs"
 
+[tasks."test:pi:untrusted-tool-results"]
+description = "Test request-only tool-data boundaries and advisory flags offline"
+run = "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/test-pi-untrusted-tool-results.mjs"
+
+# Opt-in: use a reviewed, installed SDK directory; never install from this task.
+[tasks."test:pi:untrusted-tool-results:integration"]
+description = "Test tool-data boundaries in an isolated Pi synthetic-model pipeline"
+run = 'bash tests/run-pi-untrusted-tool-results-integration.sh "${PI_TOOL_RESULTS_TEST_SDK:?Set the approved installed Pi SDK package directory}"'
+
 [tasks."test:vale:baseline"]
 description = "Test the baseline-aware Vale comparison"
 run = "bash tests/test-vale-new-findings.sh"
@@ -100,6 +109,7 @@ depends = [
   "test:pi:smart-zone",
   "test:pi:obsidian-learning",
   "test:pi:safety-gate",
+  "test:pi:untrusted-tool-results",
   "test:vale:baseline",
 ]
 
