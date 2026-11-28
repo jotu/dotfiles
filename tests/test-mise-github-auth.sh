@@ -14,9 +14,11 @@ printf 'fixture-token\n'
 MOCK
 cat >"$tmp/bin/mise" <<'MOCK'
 #!/bin/sh
-[ "$GITHUB_TOKEN" = "$EXPECTED_TOKEN" ] || exit 1
-[ "$GH_TOKEN" = "$EXPECTED_TOKEN" ] || exit 1
 [ "$MISE_GITHUB_TOKEN" = "$EXPECTED_TOKEN" ] || exit 1
+# A token fetched from gh must not leak into variables that gh and git read.
+if [ -n "${EXPECT_NO_GH_VARS:-}" ]; then
+  [ -z "${GH_TOKEN+x}" ] && [ -z "${GITHUB_TOKEN+x}" ] || exit 1
+fi
 [ "$#" -eq 2 ] && [ "$1" = run ] && [ "$2" = fixture ] || exit 1
 exit "${MISE_EXIT:-0}"
 MOCK
@@ -28,7 +30,7 @@ for work in false true; do
   chezmoi --config /dev/null --config-format toml execute-template --override-data "$data" \
     --file "$repo_root/dot_local/bin/executable_mise-github.tmpl" >"$tmp/mise-github"
   env -i HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" GH_CALLED="$tmp/gh-called" \
-    EXPECTED_PROFILE="$tmp/home/.config/gh-$profile" EXPECTED_TOKEN=fixture-token \
+    EXPECTED_PROFILE="$tmp/home/.config/gh-$profile" EXPECTED_TOKEN=fixture-token EXPECT_NO_GH_VARS=1 \
     bash "$tmp/mise-github" run fixture
   env -i HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" GH_CALLED="$tmp/gh-called" GH_CONFIG_DIR='~/explicit profile' \
     EXPECTED_PROFILE="$tmp/home/explicit profile" EXPECTED_TOKEN=fixture-token \

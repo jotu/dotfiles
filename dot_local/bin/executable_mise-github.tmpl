@@ -35,7 +35,7 @@ if [ -z "$token" ]; then
     exit 1
   fi
 fi
-# Align Mise and gh token precedence for GitHub.com within this invocation.
-export MISE_GITHUB_TOKEN="$token" GH_TOKEN="$token" GITHUB_TOKEN="$token"
+# MISE_GITHUB_TOKEN is read only by Mise, so gh and git keep their own profiles.
+export MISE_GITHUB_TOKEN="$token"
 unset token
 exec mise "$@"
