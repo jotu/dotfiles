@@ -1,5 +1,7 @@
 # Dependency upgrade review — November 2026
 
+> Historical record. Later changes dropped the MCP adapter and its integration tests; see the MCP section of `docs/pi.md`.
+
 This review covers the pins changed in the accompanying update, not a full security audit. Applying Chezmoi targets or installing host tools requires separate approval; repository tests do not establish live compatibility.
 
 ## Pi and MCP

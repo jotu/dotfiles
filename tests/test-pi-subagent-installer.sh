@@ -141,8 +141,16 @@ if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "
   exit 1
 fi
 env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" PI_SUBAGENT_SYNC_FORCE=1 bash "$installer" >/dev/null
+# A symlinked installation (a development checkout) is never written through.
+mv "$target" "$tmp_dir/dev-checkout"
+ln -s "$tmp_dir/dev-checkout" "$target"
+rm -f "$tmp_dir/dev-checkout/.pi-sync-sha256"
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >/dev/null 2>&1 || true
+test ! -e "$tmp_dir/dev-checkout/.pi-sync-sha256"
+rm "$target"
+mv "$tmp_dir/dev-checkout" "$target"
 # An installation without a manifest (from an earlier version) is backed up and replaced.
-rm "$target/.pi-sync-sha256"
+rm -f "$target/.pi-sync-sha256"
 printf 'legacy\n' >"$target/index.ts"
 env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >/dev/null
 test "$(<"$target/index.ts")" = 'modern index'

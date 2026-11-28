@@ -17,7 +17,7 @@ It does not protect the data you put in the workspace or the cloud provider cred
 2. **A workspace copy.** Mount only a Worktrunk task worktree or a fresh clone. Do not mount your home directory, SSH or `gh` configuration, Pi's configuration directory, or the Docker socket.
 3. **A dedicated model credential.** Provide a least-privilege provider key, scoped for this purpose and revocable, as an environment variable. Pi reads provider keys from the environment when no stored login exists. Never copy your own stored logins. Cloud inference needs network access, so `--network none` cannot work; restrict egress to the provider with a proxy or firewall if you need an allowlist.
 4. **No ambient Git credentials.** Provide a repository-scoped, short-lived token only when the task needs pushes. Prefer a read-only clone and push from the host after review.
-5. **A clean Pi configuration.** Start with an empty `PI_CODING_AGENT_DIR`, no third-party packages, MCP servers only when reviewed, `semanticSearch` off, and project trust set to `ask` or deny.
+5. **A clean Pi configuration.** Start with an empty `PI_CODING_AGENT_DIR`, no third-party packages, MCP turned off (`-builtin:mcp`) unless reviewed, and project trust set to `ask` or deny.
 6. **Disposal.** Delete the environment and revoke the credential when the task ends. Review the diff on the host before merging.
 
 ## Open decisions

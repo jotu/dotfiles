@@ -28,7 +28,7 @@ Chezmoi installs Pi's bundled subagent extension when missing, without replacing
 
 ### MCP
 
-The setup installs no MCP adapter, so Pi loads no MCP servers. Prefer CLIs (`gh`, `aws`, `kubectl`) with skills. Chezmoi removes `npm:pi-mcp-adapter@*` from `~/.pi/agent/settings.json` on apply, and it leaves any private `mcp-adapter.json` alone. To bring MCP back, pin an exact adapter version in the managed settings template, review the servers, and restore the integration tests from Git history.
+Pi has built-in MCP support, and removing the adapter would have turned it back on. The managed settings set `"extensions": ["-builtin:mcp"]`. No MCP servers connect and no `mcp__*` tools load. Prefer CLIs (`gh`, `aws`, `kubectl`) with skills. Chezmoi removes `npm:pi-mcp-adapter` and the retired quota packages from `~/.pi/agent/settings.json` on apply and keeps other packages you install, so the package list is a denylist. To bring MCP back, remove that extension entry, review the servers in `~/.pi/agent/mcp.json`, and restore the integration tests from Git history.
 
 ### Pi upgrade review
 

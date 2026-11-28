@@ -161,6 +161,7 @@ for work_enabled in true false; do
   fi
   check_json "$settings_output" '[.packages[].source | select(test("^npm:pi-copilot-usage@"))] | length == 0' 'copilot usage must not load automatically'
   check_json "$settings_output" '(.packages | length) == 0' 'no managed Pi packages'
+  check_json "$settings_output" '(.extensions | length == 1) and (.extensions[0] == "-builtin:mcp")' 'built-in MCP disabled'
   check_json "$settings_output" '[.packages[].source | select(test("^npm:pi-chatgpt-limit@"))] | length == 0' 'chatgpt-limit must not load automatically'
 done
 
@@ -185,12 +186,12 @@ check_json "$merged_output" '.compaction.enabled == true' 'managed nested keys m
 check_json "$fresh_output" 'has("lastChangelogVersion") | not' 'fresh installs contain only managed keys'
 check_json "$fresh_output" '.defaultProvider == "github-copilot"' 'fresh default provider'
 work_merged_output="$tmp_dir/settings-work-merged.json"
-printf '{"lastChangelogVersion":"9.9.9","packages":[{"source":"npm:pi-chatgpt-limit@0.3.1"},{"source":"npm:pi-mcp-adapter@7.0.1"},{"source":"npm:kept@1"}]}' |
+printf '{"lastChangelogVersion":"9.9.9","packages":[{"source":"npm:pi-chatgpt-limit@0.3.1"},{"source":"npm:pi-mcp-adapter@7.0.1"},"npm:pi-mcp-adapter",{"source":"npm:kept@1"},"git:keep"]}' |
   chezmoi execute-template --source "$repo_root" --with-stdin \
     --override-data '{"chezmoi":{"os":"darwin","arch":"arm64"},"work":{"enable":true}}' \
     --file "$modify_template" >"$work_merged_output"
 validate_json "$work_merged_output"
 check_json "$work_merged_output" '.lastChangelogVersion == "9.9.9"' 'work Pi-owned keys must survive'
-check_json "$work_merged_output" '((.packages | length) == 1) and (.packages[0].source == "npm:kept@1")' 'retired packages removed, others kept on merge'
+check_json "$work_merged_output" '((.packages | length) == 2) and (.packages[0].source == "npm:kept@1") and (.packages[1] == "git:keep")' 'retired packages removed, others kept on merge'
 
 printf 'macOS platform templates rendered and validated.\n'

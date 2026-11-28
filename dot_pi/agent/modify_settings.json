@@ -13,16 +13,17 @@ so `chezmoi apply` stops reporting drift after every Pi upgrade.
 {{- $merged := merge $managed $current -}}
 {{- /*
 Retired packages: the merge keeps the current package list, so drop sources that
-earlier versions managed and that should no longer load.
+earlier versions managed and that should no longer load. Other packages stay
+(a denylist, not an allowlist); entries match the bare name or `name@version`.
 */ -}}
-{{- $retired := list "npm:pi-mcp-adapter@" "npm:pi-copilot-usage@" "npm:pi-chatgpt-limit@" -}}
+{{- $retired := list "npm:pi-mcp-adapter" "npm:pi-copilot-usage" "npm:pi-chatgpt-limit" -}}
 {{- $kept := list -}}
 {{- range $pkg := ($merged.packages | default list) -}}
 {{-   $source := $pkg -}}
 {{-   if kindIs "map" $pkg }}{{ $source = get $pkg "source" | default "" }}{{ end -}}
 {{-   $drop := false -}}
 {{-   range $prefix := $retired -}}
-{{-     if hasPrefix $prefix $source }}{{ $drop = true }}{{ end -}}
+{{-     if or (eq $source $prefix) (hasPrefix (printf "%s@" $prefix) $source) }}{{ $drop = true }}{{ end -}}
 {{-   end -}}
 {{-   if not $drop }}{{ $kept = append $kept $pkg }}{{ end -}}
 {{- end -}}

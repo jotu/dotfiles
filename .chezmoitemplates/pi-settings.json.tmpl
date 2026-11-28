@@ -48,6 +48,7 @@
 {{- end -}}
 {
   "packages": [],
+  "extensions": ["-builtin:mcp"],
   "npmCommand": [
 {{- if eq .chezmoi.os "darwin" }}
     "mise",

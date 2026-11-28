@@ -99,8 +99,15 @@ source_hash=$(hash_tree "$staging_dir/subagent")
 if [ -d "$target_dir" ]; then
   current_hash=$(hash_tree "$target_dir")
   if [ "$current_hash" = "$source_hash" ]; then
-    # Record the hash so later local edits are detected.
-    printf '%s\n' "$source_hash" >"$target_dir/$manifest_name"
+    # Record the hash so later local edits are detected. Skip symlinked installs
+    # (a development checkout) and rewrite only when the manifest differs.
+    if [ ! -L "$target_dir" ] && [ ! -L "$target_dir/$manifest_name" ] &&
+      { [ ! -f "$target_dir/$manifest_name" ] || [ "$(<"$target_dir/$manifest_name")" != "$source_hash" ]; }; then
+      manifest_tmp=$(mktemp "$target_dir/.manifest.XXXXXX") &&
+        printf '%s\n' "$source_hash" >"$manifest_tmp" &&
+        mv "$manifest_tmp" "$target_dir/$manifest_name" ||
+        printf 'Could not record the sync manifest in %s; continuing.\n' "$target_dir" >&2
+    fi
     printf 'Pi subagent extension is already current.\n'
     exit 0
   fi
