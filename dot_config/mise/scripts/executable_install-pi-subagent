@@ -99,6 +99,8 @@ source_hash=$(hash_tree "$staging_dir/subagent")
 if [ -d "$target_dir" ]; then
   current_hash=$(hash_tree "$target_dir")
   if [ "$current_hash" = "$source_hash" ]; then
+    # Record the hash so later local edits are detected.
+    printf '%s\n' "$source_hash" >"$target_dir/$manifest_name"
     printf 'Pi subagent extension is already current.\n'
     exit 0
   fi
@@ -113,7 +115,8 @@ fi
 printf '%s\n' "$source_hash" >"$staging_dir/subagent/$manifest_name"
 if [ -e "$target_dir" ] || [ -L "$target_dir" ]; then
   # Keep the previous version outside Pi's extension discovery path.
-  mkdir -p -m 700 "$backup_root"
+  mkdir -p "$backup_root"
+  chmod 700 "$backup_root"
   backup_dir=$(mktemp -d "$backup_root/$(date +%Y%m%dT%H%M%S).XXXXXX")
   mv "$target_dir" "$backup_dir/subagent"
   if ! mv "$staging_dir/subagent" "$target_dir"; then

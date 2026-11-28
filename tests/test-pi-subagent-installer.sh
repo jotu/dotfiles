@@ -131,6 +131,16 @@ test "$(<"$backup/index.ts")" = stale
 test -z "$(find "$home/.pi/agent/extensions" -mindepth 1 -maxdepth 1 ! -name subagent)"
 # A current installation is left untouched.
 env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" | grep -q 'already current'
+# A current installation without a manifest gets one, so later edits are detected.
+rm "$target/.pi-sync-sha256"
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >/dev/null
+test -s "$target/.pi-sync-sha256"
+printf 'edited\n' >"$target/index.ts"
+if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >/dev/null 2>&1; then
+  printf 'Edits after the first sync must stop the next sync.\n' >&2
+  exit 1
+fi
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" PI_SUBAGENT_SYNC_FORCE=1 bash "$installer" >/dev/null
 # An installation without a manifest (from an earlier version) is backed up and replaced.
 rm "$target/.pi-sync-sha256"
 printf 'legacy\n' >"$target/index.ts"
