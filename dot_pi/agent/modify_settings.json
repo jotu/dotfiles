@@ -10,4 +10,21 @@ so `chezmoi apply` stops reporting drift after every Pi upgrade.
 {{- if and .chezmoi.stdin (ne (trim .chezmoi.stdin) "") -}}
 {{-   $current = fromJson .chezmoi.stdin -}}
 {{- end -}}
-{{- merge $managed $current | toPrettyJson | trimSuffix "\n" -}}
+{{- $merged := merge $managed $current -}}
+{{- /*
+Retired packages: the merge keeps the current package list, so drop sources that
+earlier versions managed and that should no longer load.
+*/ -}}
+{{- $retired := list "npm:pi-mcp-adapter@" "npm:pi-copilot-usage@" "npm:pi-chatgpt-limit@" -}}
+{{- $kept := list -}}
+{{- range $pkg := ($merged.packages | default list) -}}
+{{-   $source := $pkg -}}
+{{-   if kindIs "map" $pkg }}{{ $source = get $pkg "source" | default "" }}{{ end -}}
+{{-   $drop := false -}}
+{{-   range $prefix := $retired -}}
+{{-     if hasPrefix $prefix $source }}{{ $drop = true }}{{ end -}}
+{{-   end -}}
+{{-   if not $drop }}{{ $kept = append $kept $pkg }}{{ end -}}
+{{- end -}}
+{{- $_ := set $merged "packages" $kept -}}
+{{- $merged | toPrettyJson | trimSuffix "\n" -}}

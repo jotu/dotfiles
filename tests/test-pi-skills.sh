@@ -103,10 +103,8 @@ assert.ok(!workSettings.skills.includes(`-${sharedHome}/.pi/agent/skills/pr`),
 assert.deepEqual(expected.filter((entry) => !entry.endsWith("/pr") && !workSettings.skills.includes(entry)), [],
   "work profile must exclude other shared Matt skills");
 const packageSources = (settings) => settings.packages?.map(({ source }) => source);
-const adapter = fs.readFileSync(templatePath, "utf8").match(/npm:pi-mcp-adapter@\d+\.\d+\.\d+/g) ?? [];
-assert.equal(adapter.length, 1, "adapter must have one exact version pin");
-assert.deepEqual(packageSources(sharedSettings), [adapter[0]], "personal Pi package allowlist");
-assert.deepEqual(packageSources(workSettings), [adapter[0]], "work Pi package allowlist");
+assert.deepEqual(packageSources(sharedSettings), [], "personal Pi package allowlist");
+assert.deepEqual(packageSources(workSettings), [], "work Pi package allowlist");
 const freshSettings = renderSettings(path.join(tmpDir, "fresh-home"));
 assert.deepEqual(freshSettings.skills, [], "fresh installs must keep native Pi skills discoverable");
 EOF_NODE

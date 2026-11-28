@@ -47,11 +47,7 @@
   {{- $skillExclusions = append $skillExclusions (printf "-%s" (joinPath .chezmoi.homeDir ".agents" "skills" "pr")) -}}
 {{- end -}}
 {
-  "packages": [
-    {
-      "source": "npm:pi-mcp-adapter@7.0.1"
-    }
-  ],
+  "packages": [],
   "npmCommand": [
 {{- if eq .chezmoi.os "darwin" }}
     "mise",

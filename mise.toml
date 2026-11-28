@@ -25,10 +25,6 @@ run = "bash tests/test-mise-github-auth.sh"
 description = "Test the oMLX install task against fake brew and git"
 run = "bash tests/test-omlx-install-task.sh"
 
-[tasks."test:pi-mcp-defaults"]
-description = "Test the managed MCP adapter semantic-search default"
-run = "bash tests/test-pi-mcp-adapter-defaults.sh"
-
 [tasks."test:platform:render"]
 description = "Render and validate macOS platform templates"
 run = "bash tests/test-platform-rendering.sh"
@@ -52,11 +48,6 @@ run = "bash tests/test-pi-subagent-installer.sh"
 [tasks."test:pi:renovate"]
 description = "Test Renovate's Pi version extraction contract offline"
 run = "node --test tests/test-pi-renovate.mjs"
-
-# Opt-in: install reviewed candidate packages separately, never from this task.
-[tasks."test:pi:mcp:integration"]
-description = "Test candidate MCP execution and denial with isolated local fixtures"
-run = 'bash tests/run-pi-mcp-integration.sh "${PI_MCP_TEST_PACKAGES:?Set the approved candidate package directory}"'
 
 [tasks."test:process-deadline"]
 description = "Test bounded test-process and fixture cleanup without network access"
@@ -110,7 +101,6 @@ depends = [
   "test:profiles",
   "test:shell",
   "test:mise-github",
-  "test:pi-mcp-defaults",
   "test:omlx:install",
   "test:omlx:model",
   "test:omlx:profile",
