@@ -254,19 +254,6 @@ test("file tools block protected paths including symlink aliases", () => {
 	});
 });
 
-test("retired integration paths use normal workspace and credential safeguards", () => {
-	withWorktree((worktree) => {
-		const context = { cwd: worktree, hasUI: true };
-		for (const name of ["herdr", "tuios"]) {
-			const local = `src/${name}-agent-state.ts`;
-			const outside = join(homedir(), ".pi", "agent", "extensions", `${name}-agent-state.ts`);
-			assert.deepEqual(classifyToolCall("write", { path: local }, context), { action: "allow" });
-			assert.equal(classifyToolCall("write", { path: outside }, context).action, "confirm");
-			assert.equal(classifyToolCall("read", { path: ".env" }, context).category, "credential");
-		}
-	});
-});
-
 // --- Write scoping: edits outside the workspace ask, reads never do --------
 
 test("file-tool writes outside the workspace ask; reads anywhere are allowed", () => {

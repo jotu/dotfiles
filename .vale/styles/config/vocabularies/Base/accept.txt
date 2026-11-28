@@ -12,7 +12,6 @@
 (?i)ed25519
 (?i)homebrew
 (?i)brew
-(?i)Herdr
 (?i)mise
 (?i)ghostty
 (?i)zed
