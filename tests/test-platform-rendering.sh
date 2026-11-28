@@ -53,7 +53,7 @@ for work_enabled in true false; do
     --override-data "{\"chezmoi\":{\"os\":\"darwin\",\"arch\":\"arm64\"},\"work\":{\"enable\":$work_enabled,\"git\":{}},\"personal\":{\"git\":{}}}" \
     --file "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" >"$base_output"
   check_toml "$base_output" "(.tasks | has(\"we:skills:update\")) == $work_enabled" 'we task follows work profile'
-  check_toml "$base_output" "([.hooks.postinstall[] | select(.task == \"we:skills:update\")] | length > 0) == $work_enabled" 'we hook follows work profile'
+  check_toml "$base_output" '[.hooks.postinstall[].task] | map(select(test("^(pi|we):"))) | length == 0' 'mise install never changes agent integrations'
   if [[ "$work_enabled" == true ]]; then
     yq -p toml -oy '.tasks."we:skills:update".run' "$base_output" >"$tmp_dir/we-task"
     PATH=/usr/bin:/bin bash "$tmp_dir/we-task"
@@ -95,7 +95,7 @@ for os in darwin; do
     pi='.tools."npm:@earendil-works/pi-coding-agent"'
     check_toml "$base_output" "$pi.version | test(\"^[0-9]+\\\\.[0-9]+\\\\.[0-9]+$\")" 'pi exact version pin'
     check_toml "$base_output" "($pi.postinstall | contains(\"install-pi-plan-mode\")) == false" 'no pi plan-mode postinstall'
-    check_toml "$base_output" "$pi.postinstall | contains(\"install-pi-subagent\")" 'pi subagent postinstall'
+    check_toml "$base_output" "$pi.postinstall == null" 'no pi postinstall hook'
     check_toml "$base_output" '.bootstrap.brew.taps | has("jundot/omlx") | not' 'omlx tap absent'
     check_toml "$base_output" '.bootstrap.packages."brew:jundot/omlx/omlx" == null' 'omlx package absent'
     check_toml "$base_output" '.bootstrap.packages."brew:curl" == "latest"' 'brew curl'

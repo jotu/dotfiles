@@ -1,10 +1,22 @@
 #!/usr/bin/env bash
-# Sync Pi's bundled sub-agent extension after Pi installs or updates.
+# Explicitly sync Pi's bundled sub-agent extension (mise run pi:subagent:sync).
+# Refuses to overwrite local edits and keeps a backup outside Pi's discovery path.
 set -euo pipefail
 
 : "${HOME:?HOME is required}"
 
 target_dir="$HOME/.pi/agent/extensions/subagent"
+backup_root="$HOME/.pi/agent/backups/subagent"
+manifest_name=".pi-sync-sha256"
+
+# Hash file names and contents, ignoring the sync manifest itself.
+hash_tree() {
+  (
+    cd "$1"
+    find . -type f ! -name "$manifest_name" -print0 | LC_ALL=C sort -z |
+      xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1
+  )
+}
 
 find_source_dir() {
   local candidate_root pi_bin resolved_pi_bin
@@ -82,5 +94,34 @@ trap 'rm -rf "$staging_dir"' EXIT
 mkdir -m 700 "$staging_dir/subagent"
 # Keep the bundled tree together if upstream adds local dependencies.
 cp -R "$source_dir/." "$staging_dir/subagent/"
-rm -rf "$target_dir"
-mv "$staging_dir/subagent" "$target_dir"
+source_hash=$(hash_tree "$staging_dir/subagent")
+
+if [ -d "$target_dir" ]; then
+  current_hash=$(hash_tree "$target_dir")
+  if [ "$current_hash" = "$source_hash" ]; then
+    printf 'Pi subagent extension is already current.\n'
+    exit 0
+  fi
+  # A recorded hash that no longer matches means someone edited the installation.
+  if [ -f "$target_dir/$manifest_name" ] && [ "$current_hash" != "$(<"$target_dir/$manifest_name")" ] &&
+    [ "${PI_SUBAGENT_SYNC_FORCE:-}" != 1 ]; then
+    printf 'Local edits found in %s; inspect them, then rerun with PI_SUBAGENT_SYNC_FORCE=1 to replace them. Nothing changed.\n' "$target_dir" >&2
+    exit 1
+  fi
+fi
+
+printf '%s\n' "$source_hash" >"$staging_dir/subagent/$manifest_name"
+if [ -e "$target_dir" ] || [ -L "$target_dir" ]; then
+  # Keep the previous version outside Pi's extension discovery path.
+  mkdir -p -m 700 "$backup_root"
+  backup_dir=$(mktemp -d "$backup_root/$(date +%Y%m%dT%H%M%S).XXXXXX")
+  mv "$target_dir" "$backup_dir/subagent"
+  if ! mv "$staging_dir/subagent" "$target_dir"; then
+    mv "$backup_dir/subagent" "$target_dir"
+    printf 'Could not install the new extension; restored the previous one.\n' >&2
+    exit 1
+  fi
+  printf 'Previous subagent extension kept at %s\n' "$backup_dir/subagent"
+else
+  mv "$staging_dir/subagent" "$target_dir"
+fi

@@ -6,12 +6,13 @@ Pi configuration, skills, subagents, and safety. Chezmoi manages these files on 
 
 Mise provides Pi on macOS.
 
-Review the relevant `chezmoi diff` targets before an approved apply; an apply can replace local configuration. The commands below have separate side effects and do not form an automatic sequence. Get task-specific approval for each change: `mise install` can refresh shared skills and owned integrations, subagent sync replaces its directory, and skill updates can overwrite tracked local edits. Inspect those changes first.
+Review the relevant `chezmoi diff` targets before an approved apply; an apply can replace local configuration. The commands below have separate side effects and do not form an automatic sequence. Get task-specific approval for each change: `mise install` installs tools only and never changes skills or the subagent extension. Subagent sync stops on local edits and keeps a backup, and skill updates can overwrite tracked local edits. Inspect those changes first.
 
 ```bash
 chezmoi apply <reviewed-target>       # apply only the approved target
-mise install                          # installs managed tools and syncs Pi add-ons when available
-mise run pi:subagent:sync              # sync Pi's bundled sub-agent extension
+mise install                          # installs managed tools only
+mise run pi:subagent:sync              # sync Pi's bundled sub-agent extension (stops on local edits)
+mise run pi:shared-skills:install      # install missing shared skills
 mise run pi:matt:skills:check          # show the selected stable Matt skills
 mise run pi:matt:skills:install        # install missing or update existing stable Matt skills
 mise run pi:matt:skills:update         # update installed stable Matt skills
@@ -53,11 +54,11 @@ For each candidate update:
 
 The Matt skill tasks manage an explicit allowlist from the stable `skills/engineering` and `skills/productivity` directories only. They exclude `skills/in-progress` and `skills/misc`. The personal profile (`.work.enable = false`) includes the `pr` skill; work setups use their own PR skill.
 
-The shared catalog also includes the Jane Street Socratic tutor. Use `mise run pi:socratic-tutor:check`, `mise run pi:socratic-tutor:install`, or `mise run pi:socratic-tutor:update`. The manager pins commit `469868f4489cbdbe178c775a0af05bb6bef63689`; review upstream changes before advancing the pin. The post-install task installs missing skills and refreshes tracked skills when tools change. It skips unverified occupied names, but refreshing a tracked skill can overwrite local edits.
+The shared catalog also includes the Jane Street Socratic tutor. Use `mise run pi:socratic-tutor:check`, `mise run pi:socratic-tutor:install`, or `mise run pi:socratic-tutor:update`. The manager pins commit `469868f4489cbdbe178c775a0af05bb6bef63689`; review upstream changes before advancing the pin. It skips unverified occupied names, but refreshing a tracked skill can overwrite local edits.
 
-The manager pins Matt skill content to commit `bbadaa631c37af594e5a05c9cefacd9956136b18`; review changes before advancing the pin. The pinned `skills` CLI maps its global Pi target to the shared `~/.agents/skills` catalog, which other agents can also use. It refreshes skills tracked as Matt's with `skills add` because `skills update --global` has no agent filter; it skips occupied names with unverified sources. Tracking records do not detect local edits, so a refresh can overwrite changes to a tracked skill. A mise post-install task installs missing skills on each `mise install` and refreshes existing skills only when a tool installs or upgrades. An unchanged `mise install` leaves existing skill content untouched. Run `mise run pi:matt:skills:update` for an explicit refresh.
+The manager pins Matt skill content to commit `bbadaa631c37af594e5a05c9cefacd9956136b18`; review changes before advancing the pin. The pinned `skills` CLI maps its global Pi target to the shared `~/.agents/skills` catalog, which other agents can also use. It refreshes skills tracked as Matt's with `skills add` because `skills update --global` has no agent filter; it skips occupied names with unverified sources. Tracking records do not detect local edits, so a refresh can overwrite changes to a tracked skill. Mise install does not run it. Run `mise run pi:shared-skills:install` for missing skills and `mise run pi:matt:skills:update` for an explicit refresh.
 
-On work profiles, Mise also runs `we skills update` after installation when `we` is available. The task skips the update when `we` is absent. Run `mise run we:skills:update` to update work skills explicitly.
+On work profiles, run `mise run we:skills:update` to update work skills explicitly. The task skips the update when `we` is absent.
 
 The user-invoked `using-agent-skills` router suggests routes through Matt's workflow. Users must invoke skills marked `disable-model-invocation: true`; Pi does not advertise them for automatic selection. See [GLOSSARY.md](../GLOSSARY.md) for the distinction between Pi skills and specialist agents. Repository and global safety rules remain authoritative over all third-party skill examples.
 
@@ -159,3 +160,7 @@ hks
 
 Use `hkd` for a repository-wide working-tree review and `hks` for staged changes. With a Hunk session open, start `pi` in another tab and run `/review`. Pi loads the installed Hunk skill through `hunk skill path`, inspects the live session through `hunk session`, and adds actionable inline comments to Hunk. It does not edit files, commit, push, or post GitHub comments automatically.
 
+
+## Subagent sync
+
+`mise run pi:subagent:sync` copies Pi's bundled extension into place after you upgrade Pi. It records a content hash and stops, changing nothing, when the installed copy no longer matches that hash. Inspect the edits, then rerun with `PI_SUBAGENT_SYNC_FORCE=1` to replace them. Each replacement keeps the previous copy under `~/.pi/agent/backups/subagent/`, outside Pi's discovery path. Remove old backups yourself. The sync backs up and replaces a copy from an earlier sync that has no hash.

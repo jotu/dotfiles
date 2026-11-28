@@ -300,7 +300,7 @@ description = "Update Proton CLI via mise hook"
 run = "mise run proton:cli:update"
 
 [tasks."pi:subagent:sync"]
-description = "Sync Pi's bundled sub-agent extension"
+description = "Sync Pi's bundled sub-agent extension; stops on local edits, keeps a backup"
 run = "bash \"$HOME/.config/mise/scripts/install-pi-subagent\""
 
 [tasks."pi:matt:skills:check"]
@@ -308,7 +308,7 @@ description = "Check the selected stable Matt Pocock skills in the shared catalo
 run = "bash \"$HOME/.config/mise/scripts/manage-matt-pi-skills\" check"
 
 [tasks."pi:matt:skills:install"]
-description = "Install missing shared Matt skills; refresh them after Mise tool installs"
+description = "Install missing shared Matt skills; refresh tracked ones with the update task"
 run = "bash \"$HOME/.config/mise/scripts/manage-matt-pi-skills\" install"
 
 [tasks."pi:matt:skills:update"]
@@ -328,8 +328,7 @@ description = "Refresh the shared Socratic tutor skill"
 run = "bash \"$HOME/.config/mise/scripts/manage-socratic-tutor-skill\" update"
 
 [tasks."pi:shared-skills:install"]
-hide = true
-description = "Reconcile shared skills sequentially"
+description = "Install missing shared Pi skills (Matt and Socratic tutor)"
 run = '''
   mise run pi:matt:skills:install
   mise run pi:socratic-tutor:install
@@ -563,13 +562,11 @@ run = '''
 '''
 
 [hooks]
+# Mise installs tools only. Pi skills and the subagent extension change through
+# explicit tasks (pi:shared-skills:install, pi:subagent:sync, we:skills:update).
 postinstall = [
   { task = "gh:dash:install" },
   { task = "gh:enhance:install" },
-  { task = "pi:shared-skills:install" },
-{{- if .work.enable }}
-  { task = "we:skills:update" },
-{{- end }}
 ]
 
 # Mise manages the macOS host package layer directly in the Apple Silicon
@@ -661,7 +658,6 @@ lazygit = "latest"
 
 [tools."npm:@earendil-works/pi-coding-agent"]
 version = "1.7.0"
-postinstall = "bash \"$HOME/.config/mise/scripts/install-pi-subagent\""
 
 [settings]
 npm.package_manager = "npm"

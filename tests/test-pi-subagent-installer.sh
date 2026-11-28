@@ -114,10 +114,27 @@ env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$modern" \
 test "$(<"$target/index.ts")" = 'modern index'
 test "$(<"$target/agents.ts")" = 'modern agents'
 
-# Manual sync discovers the same layout through Mise and refreshes stale files.
+# Local edits stop the sync and change nothing; a forced sync backs them up first.
 printf 'stale\n' >"$target/index.ts"
 printf 'stale\n' >"$target/agents.ts"
-env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer"
+if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >"$tmp_dir/edited.log" 2>&1; then
+  printf 'Local edits must stop the sync.\n' >&2
+  exit 1
+fi
+grep -q 'Local edits found' "$tmp_dir/edited.log"
+test "$(<"$target/index.ts")" = stale
+rm -rf "$home/.pi/agent/backups"
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" PI_SUBAGENT_SYNC_FORCE=1 bash "$installer"
+backup=$(find "$home/.pi/agent/backups/subagent" -mindepth 2 -maxdepth 2 -name subagent)
+test "$(<"$backup/index.ts")" = stale
+# Backups and staging never appear as a second extension below Pi's discovery path.
+test -z "$(find "$home/.pi/agent/extensions" -mindepth 1 -maxdepth 1 ! -name subagent)"
+# A current installation is left untouched.
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" | grep -q 'already current'
+# An installation without a manifest (from an earlier version) is backed up and replaced.
+rm "$target/.pi-sync-sha256"
+printf 'legacy\n' >"$target/index.ts"
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >/dev/null
 test "$(<"$target/index.ts")" = 'modern index'
 test "$(<"$target/agents.ts")" = 'modern agents'
 
@@ -136,7 +153,7 @@ rm "$bin/pi"
 ln -s "$pi_root/bin/pi" "$bin/pi"
 if PATH="$bin:/usr/bin:/bin" bash -c 'if command -v realpath >/dev/null; then realpath "$1"; else readlink -f "$1"; fi' _ "$bin/pi" >/dev/null 2>&1; then
   printf 'stale\n' >"$target/index.ts"
-  env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$tmp_dir/missing" bash "$installer"
+  env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$tmp_dir/missing" PI_SUBAGENT_SYNC_FORCE=1 bash "$installer"
   test "$(<"$target/index.ts")" = 'executable index'
   test "$(<"$target/agents.ts")" = 'executable agents'
 fi
