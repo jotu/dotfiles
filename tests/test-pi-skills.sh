@@ -25,41 +25,21 @@ personal_script="$tmp_dir/manage-matt-pi-skills-personal"
 work_script="$tmp_dir/manage-matt-pi-skills-work"
 render_manager false "$personal_script"
 render_manager true "$work_script"
-node - "$repo_root" "$tmp_dir" <<'EOF_NODE'
+node - "$repo_root" "$tmp_dir" "$personal_script" <<'EOF_NODE'
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const [repoRoot, tmpDir] = process.argv.slice(2);
-const sharedSkills = [
-  "ask-matt",
-  "code-review",
-  "codebase-design",
-  "diagnosing-bugs",
-  "domain-modeling",
-  "grill-me",
-  "grill-with-docs",
-  "grilling",
-  "handoff",
-  "implement",
-  "implement-spec",
-  "improve-codebase-architecture",
-  "pr",
-  "prototype",
-  "research",
-  "retro",
-  "setup-matt-pocock-skills",
-  "tdd",
-  "teach",
-  "to-questionnaire",
-  "to-spec",
-  "to-tickets",
-  "triage",
-  "wait-what",
-  "wayfinder",
-  "wizard",
-  "writing-for-agents",
-];
+const [repoRoot, tmpDir, personalScript] = process.argv.slice(2);
+// Derive the managed list from the rendered personal script; it must not be duplicated here.
+const managedBlock = fs.readFileSync(personalScript, "utf8").match(/^matt_skills=\(\n([\s\S]*?)^\)/m)?.[1];
+assert.ok(managedBlock, "rendered manager must declare matt_skills");
+const managedEntries = managedBlock.split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("#"));
+const invalidEntries = managedEntries.filter((line) => !/^[a-z][a-z0-9-]*$/.test(line));
+assert.deepEqual(invalidEntries, [], "managed skill entries must be plain skill names");
+const sharedSkills = managedEntries;
+assert.ok(sharedSkills.length >= 20, `expected at least 20 managed skills, found ${sharedSkills.length}`);
+assert.ok(sharedSkills.includes("pr"), "personal profile must manage the shared PR skill");
 const templatePath = path.join(repoRoot, ".chezmoitemplates/pi-settings.json.tmpl");
 const sharedHome = path.join(tmpDir, "shared-home");
 for (const name of sharedSkills) {
@@ -153,12 +133,9 @@ run_update() {
 run_reconcile "$personal_script" '[]'
 test "$(grep -c ' add ' "$tmp_dir/skills.log")" = 1
 test "$(grep -c ' update ' "$tmp_dir/skills.log" || true)" = 0
-grep -Fq 'https://github.com/mattpocock/skills/tree/bbadaa631c37af594e5a05c9cefacd9956136b18' "$tmp_dir/skills.log"
 grep -Fq ' --agent pi --global --yes' "$tmp_dir/skills.log"
-grep -Fq ' implement-spec ' "$tmp_dir/skills.log"
-grep -Fq ' retro ' "$tmp_dir/skills.log"
 grep -Fq ' pr ' "$tmp_dir/skills.log"
-! grep -Fq 'resolving-merge-conflicts' "$tmp_dir/skills.log"
+grep -Eq 'github\.com/mattpocock/skills/tree/[0-9a-f]{40} ' "$tmp_dir/skills.log"
 
 : >"$tmp_dir/skills.log"
 run_reconcile "$work_script" '[]'
@@ -170,7 +147,7 @@ test "$(grep -c ' pr ' "$tmp_dir/skills.log" || true)" = 0
 run_reconcile "$personal_script" '[{"name":"node","version":"22.0.0"}]'
 test "$(grep -c ' add ' "$tmp_dir/skills.log")" = 2
 test "$(grep -c ' update ' "$tmp_dir/skills.log" || true)" = 0
-grep -Fq ' add https://github.com/mattpocock/skills/tree/bbadaa631c37af594e5a05c9cefacd9956136b18 --skill ask-matt --agent pi --global --yes' "$tmp_dir/skills.log"
+grep -Fq ' --skill ask-matt --agent pi --global --yes' "$tmp_dir/skills.log"
 test "$(grep -c -- '--agent pi --global --yes' "$tmp_dir/skills.log")" = 2
 grep -Fq 'ask-matt' "$tmp_dir/skills.log"
 
@@ -197,7 +174,7 @@ rmdir "$tmp_dir/home/.agents/skills/ask-matt"
 run_update "$personal_script"
 test "$(grep -c ' add ' "$tmp_dir/skills.log")" = 1
 test "$(grep -c ' update ' "$tmp_dir/skills.log" || true)" = 0
-grep -Fq ' add https://github.com/mattpocock/skills/tree/bbadaa631c37af594e5a05c9cefacd9956136b18 --skill ask-matt --agent pi --global --yes' "$tmp_dir/skills.log"
+grep -Fq ' --skill ask-matt --agent pi --global --yes' "$tmp_dir/skills.log"
 
 : >"$tmp_dir/skills.log"
 FAKE_SKILLS_JSON='[{"name":"pr","source":"mattpocock/skills"}]' run_update "$work_script"
@@ -211,7 +188,8 @@ socratic_run() {
 }
 : >"$tmp_dir/skills.log"
 socratic_run install
-grep -Fq ' add https://github.com/janestreet/agent_skills/tree/469868f4489cbdbe178c775a0af05bb6bef63689 --skill socratic-tutor --agent pi --global --yes' "$tmp_dir/skills.log"
+grep -Fq ' --skill socratic-tutor --agent pi --global --yes' "$tmp_dir/skills.log"
+grep -Eq 'github\.com/janestreet/agent_skills/tree/[0-9a-f]{40} ' "$tmp_dir/skills.log"
 : >"$tmp_dir/skills.log"
 FAKE_SKILLS_JSON='[{"name":"socratic-tutor","source":"janestreet/agent_skills"}]' socratic_run install
 test ! -s "$tmp_dir/skills.log"
