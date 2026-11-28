@@ -21,5 +21,3 @@ _Avoid_: blanket authorization
 **Hard denial**: A policy decision that blocks an action regardless of whether a person could approve it.
 _Avoid_: rejected approval
 
-**Observer integration**: A tool that displays agent or gate status but cannot approve or change an action’s gate decision.
-_Avoid_: approver

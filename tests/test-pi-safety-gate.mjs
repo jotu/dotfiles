@@ -91,15 +91,6 @@ test("Kubernetes prompts distinguish local Helm inspection and command names fro
 	}
 });
 
-test("allowed actions do not emit safety events", async () => {
-	const handlers = new Map();
-	const emitted = [];
-	safetyGate({ on: (event, handler) => handlers.set(event, handler), events: { emit: (name, payload) => emitted.push({ name, payload }) } });
-	const result = await handlers.get("tool_call")({ toolName: "bash", input: { command: "npm test && git log | head" } }, tui);
-	assert.equal(result, undefined);
-	assert.deepEqual(emitted, []);
-});
-
 test("headless project-scoped subagents are blocked even when confirmation is disabled", async () => {
 	const handlers = new Map();
 	safetyGate({ on: (event, handler) => handlers.set(event, handler) });
@@ -139,41 +130,19 @@ test("confirmation detail redacts credential material and payloads", () => {
 	}
 });
 
-test("a block without UI emits only a safety decision", async () => {
+test("approval decides the action: approve allows, deny blocks", async () => {
 	const handlers = new Map();
-	const emitted = [];
-	safetyGate({ on: (event, handler) => handlers.set(event, handler), events: { emit: (name, payload) => emitted.push({ name, payload }) } });
-	const result = await handlers.get("tool_call")({ toolName: "bash", input: { command: "aws sts get-caller-identity" } }, headless);
-	assert.equal(result.block, true);
-	assert.match(result.reason, /no interactive confirmation/);
-	assert.deepEqual(emitted, [
-		{ name: "safety-gate:decision", payload: { phase: "blocked", category: "remote_access", reason: "accessing a remote cloud service" } },
-	]);
-});
-
-test("approval events carry safe categories, never the command", async () => {
-	const handlers = new Map();
-	const emitted = [];
-	safetyGate({ on: (event, handler) => handlers.set(event, handler), events: { emit: (name, payload) => emitted.push({ name, payload }) } });
+	safetyGate({ on: (event, handler) => handlers.set(event, handler) });
 	const approve = { ...tui, ui: { confirm: async () => true, notify: () => {} } };
 	assert.equal(await handlers.get("tool_call")({ toolName: "bash", input: { command: "git push origin HEAD" } }, approve), undefined);
-	assert.deepEqual(emitted.map((event) => event.name), ["safety-gate:decision", "safety-gate:decision"]);
-	assert.equal(emitted[1].payload.outcome, "approved");
-	assert.doesNotMatch(JSON.stringify(emitted), /git push/);
-
-	emitted.length = 0;
 	const deny = { ...tui, ui: { confirm: async () => false, notify: () => {} } };
 	const denied = await handlers.get("tool_call")({ toolName: "bash", input: { command: "git push origin HEAD" } }, deny);
 	assert.equal(denied.block, true);
-	assert.equal(emitted[1].payload.outcome, "denied");
 });
 
-test("a confirmation UI failure or observer failure cannot allow the action", async () => {
+test("a confirmation UI failure cannot allow the action", async () => {
 	const handlers = new Map();
-	safetyGate({
-		on: (event, handler) => handlers.set(event, handler),
-		events: { emit: () => { throw new Error("observer failed"); } },
-	});
+	safetyGate({ on: (event, handler) => handlers.set(event, handler) });
 	const broken = { ...tui, ui: { confirm: async () => { throw new Error("ui failed"); }, notify: () => {} } };
 	const result = await handlers.get("tool_call")({ toolName: "bash", input: { command: "git push origin HEAD" } }, broken);
 	assert.equal(result.block, true);
@@ -218,15 +187,13 @@ test("Pi MCP OAuth credentials receive the same best-effort protection as Pi aut
 	});
 });
 
-test("blocked actions emit an informational event and notify the user", async () => {
+test("blocked actions notify the user without leaking the path", async () => {
 	const handlers = new Map();
-	const emitted = [];
 	const notices = [];
-	safetyGate({ on: (event, handler) => handlers.set(event, handler), events: { emit: (name, payload) => emitted.push({ name, payload }) } });
+	safetyGate({ on: (event, handler) => handlers.set(event, handler) });
 	const context = { ...tui, ui: { confirm: async () => true, notify: (message, level) => notices.push({ message, level }) } };
 	const result = await handlers.get("tool_call")({ toolName: "bash", input: { command: "cat ~/.ssh/id_rsa" } }, context);
 	assert.equal(result.block, true);
-	assert.deepEqual(emitted, [{ name: "safety-gate:decision", payload: { phase: "blocked", category: "credential", reason: "direct access to protected credentials or keys" } }]);
 	assert.equal(notices.length, 1);
 	assert.equal(notices[0].level, "warning");
 	assert.doesNotMatch(notices[0].message, /id_rsa/);

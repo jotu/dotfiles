@@ -377,26 +377,12 @@ export function classifyToolCall(toolName: string, input: ToolInput, { cwd, hasU
 
 // --- Extension wiring ------------------------------------------------------
 
-type SafetyGateEvent =
-	| { phase: "approval_required" | "blocked"; category: SafetyCategory; reason: string }
-	| { phase: "resolved"; category: SafetyCategory; reason: string; outcome: "approved" | "denied" };
-
 export default function safetyGate(pi: ExtensionAPI): void {
-	function emit(name: string, payload: unknown): void {
-		try {
-			pi.events?.emit(name, payload);
-		} catch {
-			// Observer failures must not change the gate decision.
-		}
-	}
-	const emitDecision = (event: SafetyGateEvent) => emit("safety-gate:decision", event);
-
 	pi.on("tool_call", async (event, ctx) => {
 		const decision = classifyToolCall(event.toolName, event.input as ToolInput, { cwd: ctx.cwd, hasUI: ctx.hasUI });
 		if (decision.action === "allow") return;
 
 		if (decision.action === "block") {
-			emitDecision({ phase: "blocked", category: decision.category, reason: decision.reason });
 			if (decision.needsAttention) {
 				return { block: true, reason: `Safety gate blocked ${decision.reason}; no interactive confirmation is available.` };
 			}
@@ -410,15 +396,12 @@ export default function safetyGate(pi: ExtensionAPI): void {
 			return { block: true, reason: `Safety gate blocked ${decision.reason}.` };
 		}
 
-		emitDecision({ phase: "approval_required", category: decision.category, reason: decision.reason });
 		let allowed: boolean;
 		try {
 			allowed = await ctx.ui.confirm(`Allow ${decision.reason}?`, decision.promptDetail);
 		} catch {
-			emitDecision({ phase: "blocked", category: decision.category, reason: decision.reason });
 			return { block: true, reason: `Safety gate blocked ${decision.reason}; interactive confirmation failed.` };
 		}
-		emitDecision({ phase: "resolved", category: decision.category, reason: decision.reason, outcome: allowed ? "approved" : "denied" });
 		if (!allowed) return { block: true, reason: `Safety gate blocked ${decision.reason}.` };
 	});
 }
