@@ -26,6 +26,7 @@ Maintain secure dotfiles for Apple Silicon macOS. Keep changes small, explicit, 
 
 ## Verification
 
+- Prefer snapshot and approval tests: Node's built-in `node:test` snapshots (`t.assert.snapshot`, `fileSnapshot`) for Pi extensions, and golden files under `tests/golden/` compared with `diff -u` (refresh with `UPDATE_GOLDEN=1`) for rendered templates. Add no snapshot library. Review every snapshot or golden diff before committing. Derive expectations from inputs where possible, and keep explicit assertions for security invariants and negatives, such as credential access never allowed and retired entries staying removed, because a refresh can approve a regression.
 - Run relevant tests after changes; use `mise run test` for the full offline suite when practical. Before invoking Mise, consider deferred tool cleanup and post-install work: use an environment that prevents host-state changes, or inspect the effects and get approval for global changes. Use suitable installed binaries for focused checks when needed; report skipped checks.
 - Check changed Markdown against `.vale.ini` and the Base vocabulary; `mise run test:vale:changed` runs the changed-file check subject to the same Mise precautions.
 - Check platform rendering when changing templates. Never print private configuration or secret values during validation.
