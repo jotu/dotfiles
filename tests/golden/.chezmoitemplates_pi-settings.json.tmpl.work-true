@@ -1,0 +1,28 @@
+{
+  "packages": [],
+  "extensions": [
+    "-builtin:mcp"
+  ],
+  "npmCommand": [
+    "mise",
+    "exec",
+    "node@22.23.5",
+    "--",
+    "npm"
+  ],
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6.1-terra",
+  "defaultThinkingLevel": "medium",
+  "enabledModels": [
+    "openai-codex/gpt-6.1-terra"
+  ],
+  "theme": "catppuccin-macchiato",
+  "compaction": {
+    "enabled": true,
+    "reserveTokens": 16384,
+    "keepRecentTokens": 20000
+  },
+  "defaultProjectTrust": "ask",
+  "quietStartup": "header",
+  "hideThinkingBlock": true
+}

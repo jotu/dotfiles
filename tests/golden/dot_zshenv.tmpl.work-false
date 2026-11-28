@@ -1,0 +1,4 @@
+export BREW_HOME="/opt/homebrew"
+
+# Keep build flags and keg-only OpenSSL paths project-scoped. Child shells
+# must preserve the caller's LDFLAGS, CPPFLAGS, and tool selection.

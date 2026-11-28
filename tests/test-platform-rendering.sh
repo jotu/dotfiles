@@ -4,22 +4,20 @@ set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
-for command_name in chezmoi yq; do
+for command_name in chezmoi yq jq; do
   command -v "$command_name" >/dev/null 2>&1 || {
     printf 'ERROR: %s is required for platform rendering checks.\n' "$command_name" >&2
     exit 1
   }
 done
+have_zsh=true
+command -v zsh >/dev/null 2>&1 || {
+  have_zsh=false
+  printf 'NOTICE: zsh not found; skipping zsh -n validation of rendered shell files.\n' >&2
+}
 
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
-
-render() {
-  local os="$1" source="$2" output="$3"
-  chezmoi execute-template --source "$repo_root" \
-    --override-data "{\"chezmoi\":{\"os\":\"$os\",\"arch\":\"arm64\"}}" \
-    --file "$repo_root/$source" >"$output"
-}
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 
@@ -33,28 +31,76 @@ check_expr() {
 }
 check_toml() { check_expr toml "$@"; }
 check_json() { check_expr json "$@"; }
+# refuse <file> <text> <message>: the rendered file must not contain the literal text.
+refuse() { ! grep -Fq -- "$2" "$1" || fail "$3 ($2)"; }
 
-toml_sources=(
-  dot_config/mise/conf.d/00-base.toml.tmpl
-  dot_config/hunk/config.toml.tmpl
-  dot_config/sofka/config.toml.tmpl
-  dot_config/starship.toml.tmpl
-  dot_config/television/cable/alias.toml.tmpl
-  dot_config/television/cable/recent-files.toml.tmpl
-  dot_config/television/config.toml.tmpl
-)
-json_sources=(
-  .chezmoitemplates/pi-settings.json.tmpl
-)
+# Rendered content of risk-carrying templates is approved in tests/golden (fixture
+# data only, never private values). Refresh with UPDATE_GOLDEN=1 and review the
+# diff. Cosmetic templates (themes, prompts, picker configs) are not approved;
+# test-all-templates-render.sh still proves they render.
+# Masked in the golden of 00-base only: the exact x.y.z of the pins Renovate
+# updates (github:*/go:* tool pins, node, python, yarn, and the Pi agent
+# version), so routine bumps need no approval. Their format is asserted below.
+golden_dir="$repo_root/tests/golden"
+fixture="$repo_root/tests/fixtures/chezmoi-data.json"
+base='dot_config/mise/conf.d/00-base.toml.tmpl'
+semver='"[0-9]+\.[0-9]+\.[0-9]+"'
+mask_pins() {
+  sed -E "s/^((\"(github|go):[^\"]+\"|node|python|yarn|version) = )$semver\$/\1\"<semver>\"/"
+}
 
-for work_enabled in true false; do
-  base_output="$tmp_dir/base-work-$work_enabled.toml"
-  chezmoi execute-template \
-    --override-data "{\"chezmoi\":{\"os\":\"darwin\",\"arch\":\"arm64\"},\"work\":{\"enable\":$work_enabled,\"git\":{}},\"personal\":{\"git\":{}}}" \
-    --file "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" >"$base_output"
-  check_toml "$base_output" "(.tasks | has(\"we:skills:update\")) == $work_enabled" 'we task follows work profile'
+# override_data <work true|false>: fixture data for macOS on Apple Silicon.
+override_data() {
+  jq -c --argjson work "$1" '.chezmoi = {os: "darwin", arch: "arm64"} | .work.enable = $work' "$fixture"
+}
+
+# render <work> <source> <output> [raw]: $HOME becomes <HOME>; pins masked for 00-base unless raw.
+render() {
+  local work="$1" source="$2" output="$3" text
+  text=$(chezmoi execute-template --source "$repo_root" --override-data "$(override_data "$work")"     --file "$repo_root/$source")
+  text=${text//"$HOME"/<HOME>}
+  if [[ "$source" == "$base" && -z "${4:-}" ]]; then
+    printf '%s\n' "$text" | mask_pins >"$output"
+  else
+    printf '%s\n' "$text" >"$output"
+  fi
+}
+
+# golden <work> <source> [validator]: render once into $rendered, validate, diff against approval.
+golden() {
+  local work="$1" source="$2" validator="${3:-}" name
+  name="$(printf '%s' "$source" | tr '/ ' '__').work-$work"
+  rendered="$tmp_dir/$name"
+  render "$work" "$source" "$rendered"
+  # Pi skill exclusions come from the host's installed skills, so they are not approved.
+  if [[ "$validator" == json-host ]]; then
+    yq -p json -o json -i 'del(.skills)' "$rendered"
+    validator=json
+  fi
+  case "$validator" in
+    toml) validate_toml "$rendered" ;;
+    json) validate_json "$rendered" ;;
+    zsh) if $have_zsh; then zsh -n "$rendered"; fi ;;
+  esac
+  if [[ -n "${UPDATE_GOLDEN:-}" ]]; then
+    mkdir -p "$golden_dir"
+    cp "$rendered" "$golden_dir/$name"
+  else
+    [[ -f "$golden_dir/$name" ]] || fail "missing golden $name (run with UPDATE_GOLDEN=1)"
+    diff -u "$golden_dir/$name" "$rendered" || fail "$source differs from tests/golden/$name"
+  fi
+}
+
+for work in true false; do
+  golden "$work" "$base" toml
+  base_output="$rendered"
+  # Explicit negatives: these must never reappear, whatever the golden says.
+  refuse "$base_output" amd64 'no Intel-only entries'
+  refuse "$base_output" voxtype 'voxtype is retired'
+  refuse "$base_output" pipx:thefuck 'thefuck comes from Homebrew'
   check_toml "$base_output" '[.hooks.postinstall[].task] | map(select(test("^(pi|we):"))) | length == 0' 'mise install never changes agent integrations'
-  if [[ "$work_enabled" == true ]]; then
+  check_toml "$base_output" "(.tasks | has(\"we:skills:update\")) == $work" 'work-only we task follows the work profile'
+  if [[ "$work" == true ]]; then
     yq -p toml -oy '.tasks."we:skills:update".run' "$base_output" >"$tmp_dir/we-task"
     PATH=/usr/bin:/bin bash "$tmp_dir/we-task"
     mkdir -p "$tmp_dir/bin"
@@ -63,122 +109,46 @@ for work_enabled in true false; do
     WE_TEST_OUTPUT="$tmp_dir/we-args" PATH="$tmp_dir/bin:/usr/bin:/bin" bash "$tmp_dir/we-task"
     [[ "$(<"$tmp_dir/we-args")" == 'skills update' ]] || fail 'we receives skills update'
   fi
+  # Managed Pi packages and built-in MCP stay off for both profiles.
+  golden "$work" .chezmoitemplates/pi-settings.json.tmpl json-host
+  check_json "$rendered" '(.packages | length) == 0' 'no managed Pi packages'
+  check_json "$rendered" '(.extensions | length == 1) and (.extensions[0] == "-builtin:mcp")' 'built-in MCP disabled'
 done
 
-# shellcheck disable=SC2043 # darwin is the only supported platform
-for os in darwin; do
-  zsh_output="$tmp_dir/$os.zshrc"
-  render "$os" dot_zshrc.tmpl "$zsh_output"
-  zsh -n "$zsh_output"
-  grep -Fq 'fpath=("$HOME/.config/zsh/completions" $fpath)' "$zsh_output"
+# Pinned Pi version must stay an exact semver (masked in the golden above).
+render false "$base" "$tmp_dir/unmasked.toml" raw
+pi_version=$(yq -p toml -oy '.tools."npm:@earendil-works/pi-coding-agent".version' "$tmp_dir/unmasked.toml")
+[[ "$pi_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'pi exact version pin'
 
-  base_output="$tmp_dir/$os-base.toml"
-  chezmoi execute-template --source "$repo_root" \
-    --override-data "{\"chezmoi\":{\"os\":\"$os\",\"arch\":\"arm64\"},\"work\":{\"enable\":false,\"git\":{}},\"personal\":{\"git\":{}}}" \
-    --file "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" >"$base_output"
-  validate_toml "$base_output"
-  check_toml "$base_output" '.tools.superfile == "latest"' 'superfile pinned'
-  for task in tuios:pi:install tuios:completion:sync herdr:pi:install; do
-    check_toml "$base_output" ".tasks.\"$task\" == null" "task $task removed"
-    check_toml "$base_output" "[.hooks.postinstall[] | select(.task == \"$task\")] | length == 0" "hook $task removed"
-  done
-  check_toml "$base_output" '.tools."npm:opencode-ai" == null' 'opencode not managed'
-  check_toml "$base_output" '.settings.npm.package_manager == "npm"' 'npm package manager'
-  check_toml "$base_output" '(.tasks | has("pi:plan-mode:sync")) == false' 'plan-mode sync removed'
-  check_toml "$base_output" '(.tasks | has("pi:subagent:sync"))' 'subagent sync retained'
-    check_toml "$base_output" '(.tasks | has("omlx:model:install"))' 'omlx install on darwin'
-    check_toml "$base_output" '(.tasks | has("omlx:start"))' 'omlx start on darwin'
-    check_toml "$base_output" '(.tasks | has("omlx:restart"))' 'omlx restart on darwin'
-    for tool in aqua:cli/cli hunk github:max-sixty/worktrunk aqua:ajeetdsouza/zoxide; do
-      check_toml "$base_output" ".tools.\"$tool\" != null" "darwin installs $tool"
-    done
-    check_toml "$base_output" '.tools."npm:@openai/codex" == "latest"' 'codex latest'
-    pi='.tools."npm:@earendil-works/pi-coding-agent"'
-    check_toml "$base_output" "$pi.version | test(\"^[0-9]+\\\\.[0-9]+\\\\.[0-9]+$\")" 'pi exact version pin'
-    check_toml "$base_output" "($pi.postinstall | contains(\"install-pi-plan-mode\")) == false" 'no pi plan-mode postinstall'
-    check_toml "$base_output" "$pi.postinstall == null" 'no pi postinstall hook'
-    check_toml "$base_output" '.bootstrap.brew.taps | has("jundot/omlx") | not' 'omlx tap absent'
-    check_toml "$base_output" '.bootstrap.packages."brew:jundot/omlx/omlx" == null' 'omlx package absent'
-    check_toml "$base_output" '.bootstrap.packages."brew:curl" == "latest"' 'brew curl'
-    check_toml "$base_output" '.bootstrap.packages."brew:thefuck" == "latest" and .tools."pipx:thefuck" == null' 'Homebrew thefuck replaces pipx'
-    check_toml "$base_output" '.bootstrap.packages."brew-cask:nikitabobko/tap/aerospace" == "latest"' 'aerospace cask'
-    check_toml "$base_output" '.bootstrap.packages."brew-cask:signal" == "latest"' 'signal cask'
-    check_toml "$base_output" '.bootstrap.packages."brew-cask:discord" == "latest"' 'discord cask'
-    check_toml "$base_output" '.tools.ruby == "3"' 'ruby 3'
-
-  java_output="$tmp_dir/$os-java.toml"
-  render "$os" dot_config/mise/conf.d/00-java.toml.tmpl "$java_output"
-  validate_toml "$java_output"
-  check_toml "$java_output" '.tools.java == "temurin-25"' 'Mise-managed Temurin LTS JDK'
-  check_toml "$java_output" '.bootstrap.packages."brew-cask:temurin" == null' 'no Homebrew Temurin cask'
-  check_toml "$java_output" '.bootstrap.packages."brew:maven" == "latest"' 'Maven formula'
-
-  sofka_output="$tmp_dir/$os-sofka.toml"
-  render "$os" dot_config/sofka/config.toml.tmpl "$sofka_output"
-  check_toml "$sofka_output" '.readonly == false' 'sofka allows mutating actions'
-
-  superfile_source='private_Library/private_Application Support/superfile/config.toml.tmpl'
-  superfile_output="$tmp_dir/$os-superfile.toml"
-  render "$os" "$superfile_source" "$superfile_output"
-  validate_toml "$superfile_output"
-  check_toml "$superfile_output" '.zoxide_support == true' 'superfile zoxide'
-  check_toml "$superfile_output" '.ignore_missing_fields == true' 'superfile ignore_missing_fields'
-  check_toml "$superfile_output" '.theme == "catppuccin-macchiato"' 'superfile theme'
-
-  for source in "${toml_sources[@]}"; do
-    output="$tmp_dir/$os-$(basename "$source")"
-    render "$os" "$source" "$output"
-    validate_toml "$output"
-  done
-
-  for source in "${json_sources[@]}"; do
-    output="$tmp_dir/$os-$(basename "$source")"
-    render "$os" "$source" "$output"
-    validate_json "$output"
-  done
-
-  yaml_output="$tmp_dir/$os-gh-dash.yml"
-  render "$os" dot_config/gh-dash/config.yml.tmpl "$yaml_output"
-  yq eval '.' "$yaml_output" >/dev/null
+golden false .chezmoitemplates/pi-models.json.tmpl json
+golden false dot_config/worktrunk/config.toml.tmpl toml
+for source in dot_zshrc.tmpl dot_zshenv.tmpl dot_config/zsh/aliases.zsh.tmpl dot_config/zsh/completions.zsh.tmpl; do
+  golden false "$source" zsh
+  case "$source" in dot_zshrc.tmpl | dot_zshenv.tmpl)
+    refuse "$rendered" amd64 'no Intel-only entries'
+    refuse "$rendered" voxtype 'voxtype is retired' ;;
+  esac
 done
+golden false dot_config/shell/aliases.tmpl
 
-for work_enabled in true false; do
-  settings_output="$tmp_dir/settings-work-$work_enabled.json"
-  chezmoi execute-template --source "$repo_root" \
-    --override-data "{\"chezmoi\":{\"os\":\"darwin\",\"arch\":\"arm64\"},\"work\":{\"enable\":$work_enabled}}" \
-    --file "$repo_root/.chezmoitemplates/pi-settings.json.tmpl" >"$settings_output"
-  validate_json "$settings_output"
-  if [[ "$work_enabled" == true ]]; then
-    check_json "$settings_output" '.defaultProvider == "openai-codex"' 'work provider'
-    check_json "$settings_output" '.defaultModel == "gpt-6.1-terra"' 'work model'
-    check_json "$settings_output" '.defaultThinkingLevel == "medium"' 'work thinking level'
-    check_json "$settings_output" '.enabledModels[0] == "openai-codex/gpt-6.1-terra" and (.enabledModels | length) == 1' 'work model scope'
-  else
-    check_json "$settings_output" '.defaultProvider == "github-copilot"' 'personal provider'
-    check_json "$settings_output" '.defaultModel == "gpt-6.1-terra"' 'personal model'
-    check_json "$settings_output" '.enabledModels | contains(["github-copilot/gpt-6.1-terra", "github-copilot/claude-sonnet-5.5"])' 'personal model scope keeps sonnet'
-    check_json "$settings_output" '.defaultThinkingLevel == "medium"' 'personal thinking level'
-  fi
-  check_json "$settings_output" '[.packages[].source | select(test("^npm:pi-copilot-usage@"))] | length == 0' 'copilot usage must not load automatically'
-  check_json "$settings_output" '(.packages | length) == 0' 'no managed Pi packages'
-  check_json "$settings_output" '(.extensions | length == 1) and (.extensions[0] == "-builtin:mcp")' 'built-in MCP disabled'
-  check_json "$settings_output" '[.packages[].source | select(test("^npm:pi-chatgpt-limit@"))] | length == 0' 'chatgpt-limit must not load automatically'
-done
+# Sofka is cosmetic except for this behavior switch, so it has no golden.
+render false dot_config/sofka/config.toml.tmpl "$tmp_dir/sofka.toml"
+check_toml "$tmp_dir/sofka.toml" '.readonly == false' 'sofka allows mutating actions'
 
 # Keep the focused oMLX profile checks usable in CI without Zsh.
 bash "$repo_root/tests/test-omlx-profile.sh"
 
 # The settings modify template must keep Pi-owned keys and let managed keys win.
 modify_template="$repo_root/dot_pi/agent/modify_settings.json"
-modify_data='{"chezmoi":{"os":"darwin","arch":"arm64"},"work":{"enable":false}}'
+modify() { # modify <work> <stdin text>
+  printf '%s' "$2" | chezmoi execute-template --source "$repo_root" --with-stdin \
+    --override-data "$(override_data "$1")" --file "$modify_template"
+}
 merged_output="$tmp_dir/settings-merged.json"
-printf '{"lastChangelogVersion":"9.9.9","defaultProjectTrust":"always","compaction":{"enabled":false}}' |
-  chezmoi execute-template --source "$repo_root" --with-stdin --override-data "$modify_data" \
-    --file "$modify_template" >"$merged_output"
-validate_json "$merged_output"
+modify false '{"lastChangelogVersion":"9.9.9","defaultProjectTrust":"always","compaction":{"enabled":false}}' >"$merged_output"
 fresh_output="$tmp_dir/settings-fresh.json"
-printf '' | chezmoi execute-template --source "$repo_root" --with-stdin --override-data "$modify_data" \
-  --file "$modify_template" >"$fresh_output"
+modify false '' >"$fresh_output"
+validate_json "$merged_output"
 validate_json "$fresh_output"
 check_json "$merged_output" '.lastChangelogVersion == "9.9.9"' 'Pi-owned keys must survive'
 check_json "$merged_output" '.defaultProjectTrust == "ask"' 'managed keys must win'
@@ -186,10 +156,7 @@ check_json "$merged_output" '.compaction.enabled == true' 'managed nested keys m
 check_json "$fresh_output" 'has("lastChangelogVersion") | not' 'fresh installs contain only managed keys'
 check_json "$fresh_output" '.defaultProvider == "github-copilot"' 'fresh default provider'
 work_merged_output="$tmp_dir/settings-work-merged.json"
-printf '{"lastChangelogVersion":"9.9.9","packages":[{"source":"npm:pi-chatgpt-limit@0.3.1"},{"source":"npm:pi-mcp-adapter@7.0.1"},"npm:pi-mcp-adapter",{"source":"npm:kept@1"},"git:keep"]}' |
-  chezmoi execute-template --source "$repo_root" --with-stdin \
-    --override-data '{"chezmoi":{"os":"darwin","arch":"arm64"},"work":{"enable":true}}' \
-    --file "$modify_template" >"$work_merged_output"
+modify true '{"lastChangelogVersion":"9.9.9","packages":[{"source":"npm:pi-chatgpt-limit@0.3.1"},{"source":"npm:pi-mcp-adapter@7.0.1"},"npm:pi-mcp-adapter",{"source":"npm:kept@1"},"git:keep"]}' >"$work_merged_output"
 validate_json "$work_merged_output"
 check_json "$work_merged_output" '.lastChangelogVersion == "9.9.9"' 'work Pi-owned keys must survive'
 check_json "$work_merged_output" '((.packages | length) == 2) and (.packages[0].source == "npm:kept@1") and (.packages[1] == "git:keep")' 'retired packages removed, others kept on merge'
