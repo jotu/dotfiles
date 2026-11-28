@@ -94,6 +94,7 @@ run = "bash tests/test-git-credentials.sh"
 description = "Run every offline test that CI runs (excludes the Vale diff against origin/main)"
 depends = [
   "test:platform",
+  "test:platform:render",
   "test:profiles",
   "test:shell",
   "test:mise-github",

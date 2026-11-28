@@ -26,7 +26,7 @@ chmod +x "$tmp/bin/"*
 for work in true false; do
   data=$(jq -c --argjson work "$work" '.work.enable = $work' "$repo_root/tests/fixtures/chezmoi-data.json")
   chezmoi --config /dev/null --config-format toml execute-template --override-data "$data" \
-    --file "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" >"$tmp/base.toml"
+    --file "$repo_root/dot_config/mise/conf.d/00-tasks-identity.toml.tmpl" >"$tmp/base.toml"
   chezmoi --config /dev/null --config-format toml execute-template --with-stdin \
     '{{ .chezmoi.stdin | fromToml | toJson }}' <"$tmp/base.toml" >"$tmp/base.json"
   # Personal profiles require oMLX; work profiles must not require it.

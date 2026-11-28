@@ -49,7 +49,7 @@ mise run omlx:model:install            # qwen3.5-9b-4bit by default
 mise run omlx:start
 ```
 
-Run the installer before the model and server tasks. The personal macOS Pi configuration registers the oMLX endpoint at `http://127.0.0.1:8000/v1` and adds the pinned local models to its cycling scope. See [oMLX and Mise](#omlx-and-mise) and [Local model: when to use it](pi.md#local-model-when-to-use-it).
+Run the installer before the model and server tasks. The personal macOS Pi configuration registers the oMLX endpoint at `http://127.0.0.1:8000/v1` and adds the pinned local models to its cycling scope. See [oMLX and Mise](#omlx-and-mise) and [Local models with oMLX](omlx.md).
 
 Keep the packages updated with Mise:
 

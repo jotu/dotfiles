@@ -1,0 +1,47 @@
+{{- /* Mise tasks for Pi skills and subagent sync, and the work-only skills update. */ -}}
+[tasks."pi:subagent:sync"]
+description = "Sync Pi's bundled sub-agent extension; stops on local edits, keeps a backup"
+run = "bash \"$HOME/.config/mise/scripts/install-pi-subagent\""
+
+[tasks."pi:matt:skills:check"]
+description = "Check the selected stable Matt Pocock skills in the shared catalog"
+run = "bash \"$HOME/.config/mise/scripts/manage-matt-pi-skills\" check"
+
+[tasks."pi:matt:skills:install"]
+description = "Install missing shared Matt skills; refresh tracked ones with the update task"
+run = "bash \"$HOME/.config/mise/scripts/manage-matt-pi-skills\" install"
+
+[tasks."pi:matt:skills:update"]
+description = "Update installed stable Matt Pocock skills in the shared catalog"
+run = "bash \"$HOME/.config/mise/scripts/manage-matt-pi-skills\" update"
+
+[tasks."pi:socratic-tutor:check"]
+description = "Check the shared Jane Street Socratic tutor skill"
+run = "bash \"$HOME/.config/mise/scripts/manage-socratic-tutor-skill\" check"
+
+[tasks."pi:socratic-tutor:install"]
+description = "Install or reconcile the shared Socratic tutor skill"
+run = "bash \"$HOME/.config/mise/scripts/manage-socratic-tutor-skill\" install"
+
+[tasks."pi:socratic-tutor:update"]
+description = "Refresh the shared Socratic tutor skill"
+run = "bash \"$HOME/.config/mise/scripts/manage-socratic-tutor-skill\" update"
+
+[tasks."pi:shared-skills:install"]
+description = "Install missing shared Pi skills (Matt and Socratic tutor)"
+run = '''
+  mise run pi:matt:skills:install
+  mise run pi:socratic-tutor:install
+'''
+
+{{- if .work.enable }}
+[tasks."we:skills:update"]
+description = "Update work skills when we is installed"
+run = '''
+  if command -v we >/dev/null 2>&1; then
+    we skills update
+  else
+    echo "Skipping work skills update: we is not installed" >&2
+  fi
+'''
+{{- end }}

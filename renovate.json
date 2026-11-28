@@ -7,6 +7,7 @@
   "schedule": ["before 5am on tuesday"],
   "timezone": "UTC",
   "automerge": false,
+  "minimumReleaseAge": "7 days",
   "packageRules": [
     {
       "matchManagers": ["github-actions"],
@@ -67,8 +68,16 @@
       "matchStrings": [
         "\\\"github:(?<packageName>[^\\\" ]+)\\\"\\s*=\\s*\\\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\\\""
       ],
-      "packageNameTemplate": "max-sixty/worktrunk",
       "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "Update exact npm tool pins in the global Mise config",
+      "managerFilePatterns": ["/^dot_config\\/mise\\/conf\\.d\\/00-base\\.toml\\.tmpl$/"],
+      "matchStrings": [
+        "\\\"npm:(?<depName>[^\\\" ]+)\\\"\\s*=\\s*\\\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\\\""
+      ],
+      "datasourceTemplate": "npm"
     },
     {
       "customType": "regex",
@@ -144,7 +153,7 @@
       "customType": "regex",
       "description": "Update pinned GitHub CLI extension versions in configuration and documentation",
       "managerFilePatterns": [
-        "/^dot_config\\/mise\\/conf\\.d\\/00-base\\.toml\\.tmpl$/"
+        "/^dot_config\\/mise\\/conf\\.d\\/00-tasks-gh-extensions\\.toml\\.tmpl$/"
       ],
       "matchStrings": [
         "gh extension install (?<packageName>[^\\s]+/[^\\s]+) --pin v(?<currentValue>\\d+\\.\\d+\\.\\d+)"

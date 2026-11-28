@@ -28,6 +28,7 @@ mise run gh:auth:status:all
 | Set up a new machine and verify it | [docs/bootstrap.md](docs/bootstrap.md) |
 | Platform ownership, Worktrunk, Mise conventions, machine data | [docs/platform-ownership.md](docs/platform-ownership.md) |
 | Pi skills, subagents, safety model, Hunk review | [docs/pi.md](docs/pi.md) |
+| Local models with oMLX | [docs/omlx.md](docs/omlx.md) |
 | Rex, Sofka, superfile, gh-dash, Zed, aliases | [docs/tools.md](docs/tools.md) |
 | Git identity, GitHub profiles, SSH and signing setup | [docs/git-identity.md](docs/git-identity.md) |
 | Every Chezmoi data key that templates read | [docs/data-keys.md](docs/data-keys.md) |
@@ -38,7 +39,7 @@ mise run gh:auth:status:all
 
 Mise manages macOS packages through its Homebrew-compatible backend, along with CLI tools and runtimes.
 
-The global setup follows a rolling baseline: most tools and host packages use `latest`, with selected compatibility-sensitive versions pinned in `dot_config/mise/conf.d/00-base.toml.tmpl`. Repository test tools are pinned in `mise.toml`; Renovate proposes pin updates. Fresh installations can resolve different versions over time.
+The global setup follows a rolling baseline: most tools and host packages use `latest` behind a three-day release delay. Selected tools stay pinned in `dot_config/mise/conf.d/00-base.toml.tmpl`; tasks live in the `00-tasks-*` files beside it. Repository test tools are pinned in `mise.toml`; Renovate proposes pin updates. Fresh installations can resolve different versions over time.
 
 ## Checks before committing
 

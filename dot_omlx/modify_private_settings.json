@@ -5,7 +5,7 @@ oMLX rewrites this file and stores auth data in it, so every other key must
 survive. Managed keys always win.
 
 Retain the existing "aggressive" memory guard on the personal Mac; this does
-not guarantee that a model and its context will fit (see docs/pi.md).
+not guarantee that a model and its context will fit (see docs/omlx.md).
 */ -}}
 {{- $managed := dict "memory" (dict "memory_guard_tier" "aggressive") -}}
 {{- $current := dict -}}

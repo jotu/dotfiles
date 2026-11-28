@@ -39,14 +39,14 @@ refuse() { ! grep -Fq -- "$2" "$1" || fail "$3 ($2)"; }
 # diff. Cosmetic templates (themes, prompts, picker configs) are not approved;
 # test-all-templates-render.sh still proves they render.
 # Masked in the golden of 00-base only: the exact x.y.z of the pins Renovate
-# updates (github:*/go:* tool pins, node, python, yarn, and the Pi agent
+# updates (github:*/go:*/npm:* tool pins, node, python, yarn, and the Pi agent
 # version), so routine bumps need no approval. Their format is asserted below.
 golden_dir="$repo_root/tests/golden"
 fixture="$repo_root/tests/fixtures/chezmoi-data.json"
 base='dot_config/mise/conf.d/00-base.toml.tmpl'
 semver='"[0-9]+\.[0-9]+\.[0-9]+"'
 mask_pins() {
-  sed -E "s/^((\"(github|go):[^\"]+\"|node|python|yarn|version) = )$semver\$/\1\"<semver>\"/"
+  sed -E "s/^((\"(github|go|npm):[^\"]+\"|node|python|yarn|version) = )$semver\$/\1\"<semver>\"/"
 }
 
 # override_data <work true|false>: fixture data for macOS on Apple Silicon.
@@ -91,9 +91,22 @@ golden() {
   fi
 }
 
+# Mise merges conf.d files, so negatives and task checks run on the combined set.
+mise_parts=(
+  "$base"
+  dot_config/mise/conf.d/00-tasks-identity.toml.tmpl
+  dot_config/mise/conf.d/00-tasks-gh-extensions.toml.tmpl
+  dot_config/mise/conf.d/00-tasks-pi.toml.tmpl
+  dot_config/mise/conf.d/00-tasks-omlx.toml.tmpl
+)
 for work in true false; do
-  golden "$work" "$base" toml
-  base_output="$rendered"
+  base_output="$tmp_dir/mise-combined.work-$work.toml"
+  : >"$base_output"
+  for part in "${mise_parts[@]}"; do
+    golden "$work" "$part" toml
+    cat "$rendered" >>"$base_output"
+  done
+  validate_toml "$base_output"
   # Explicit negatives: these must never reappear, whatever the golden says.
   refuse "$base_output" amd64 'no Intel-only entries'
   refuse "$base_output" voxtype 'voxtype is retired'
@@ -136,6 +149,7 @@ for source in dot_zshrc.tmpl dot_zshenv.tmpl dot_config/zsh/aliases.zsh.tmpl dot
   esac
 done
 golden false dot_config/shell/aliases.tmpl
+refuse "$rendered" 'MINIMUM_RELEASE_AGE=0' 'mup must follow the release-age delay'
 
 # Sofka is cosmetic except for this behavior switch, so it has no golden.
 render false dot_config/sofka/config.toml.tmpl "$tmp_dir/sofka.toml"

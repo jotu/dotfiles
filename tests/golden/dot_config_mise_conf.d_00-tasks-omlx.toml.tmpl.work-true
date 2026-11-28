@@ -1,0 +1,148 @@
+[tasks."omlx:model:install"]
+description = "Download a pinned MLX model for oMLX (qwen3-14b-4bit)"
+usage = 'arg "[model]" default="qwen3-14b-4bit" help="Model ID: qwen3-14b-4bit (default) or qwen3-4b-4bit"'
+run = '''
+  set -eu
+
+  # Each model pins a Hugging Face repository, an immutable revision, and the
+  # files that must exist before the download counts as complete.
+  model_id="${usage_model:-qwen3-14b-4bit}"
+  case "$model_id" in
+    qwen3-14b-4bit)
+      model_repo="mlx-community/Qwen3-14B-4bit"
+      model_revision="a4d9b2df59d2c150bef02fcbe0d91046b7ca33a4"
+      required_files="config.json model.safetensors.index.json model-00001-of-00002.safetensors model-00002-of-00002.safetensors tokenizer.json tokenizer_config.json vocab.json merges.txt"
+      ;;
+    qwen3-4b-4bit)
+      model_repo="mlx-community/Qwen3-4B-4bit"
+      model_revision="4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25"
+      required_files="config.json model.safetensors tokenizer.json tokenizer_config.json vocab.json merges.txt"
+      ;;
+    *)
+      echo "ERROR: unknown oMLX model '$model_id'; use qwen3-14b-4bit or qwen3-4b-4bit" >&2
+      exit 1
+      ;;
+  esac
+  models_dir="$HOME/.omlx/models"
+  model_dir="$models_dir/$model_id"
+  revision_file="$model_dir/.omlx-revision"
+  pending_backup="$models_dir/.$model_id.pending-backup"
+  lock_dir="$models_dir/.$model_id.install-lock"
+  mkdir -p "$models_dir"
+  if ! mkdir "$lock_dir" 2>/dev/null; then
+    echo "ERROR: another installation may be running; inspect $lock_dir before retrying" >&2
+    exit 1
+  fi
+  trap 'rmdir "$lock_dir"' EXIT
+  hf_pid=""
+  stop_download() {
+    trap '' HUP INT TERM
+    if [ -n "$hf_pid" ]; then
+      kill "$hf_pid" 2>/dev/null || true
+      wait "$hf_pid" 2>/dev/null || true
+    fi
+    exit 1
+  }
+  trap stop_download HUP INT TERM
+
+  retain_backup() {
+    backup_dir="$(mktemp -d "$models_dir/.$model_id.backup.XXXXXX")"
+    if ! mv "$pending_backup" "$backup_dir/model"; then
+      rmdir "$backup_dir"
+      return 1
+    fi
+    echo "Previous model retained at $backup_dir/model"
+  }
+  # Recover either side of an interrupted promotion before checking the marker.
+  if [ -e "$pending_backup" ] || [ -L "$pending_backup" ]; then
+    if [ -e "$model_dir" ] || [ -L "$model_dir" ]; then
+      retain_backup
+    else
+      mv "$pending_backup" "$model_dir"
+      echo "Recovered previous model at $model_dir"
+    fi
+  fi
+
+  model_complete=true
+  for required_file in $required_files; do
+    if [ ! -f "$model_dir/$required_file" ]; then
+      model_complete=false
+      break
+    fi
+  done
+
+  if [ "$model_complete" = true ] && [ -f "$revision_file" ] && \
+     [ "$(cat "$revision_file")" = "$model_revision" ]; then
+    echo "oMLX model already present: $model_id@$model_revision"
+    exit 0
+  fi
+
+  hf="$(command -v hf || true)"
+  if [ -z "$hf" ] && command -v brew >/dev/null 2>&1; then
+    omlx_prefix="$(brew --prefix omlx 2>/dev/null || true)"
+    hf="$omlx_prefix/libexec/bin/hf"
+  fi
+  if [ ! -x "$hf" ]; then
+    echo "ERROR: oMLX is installed but its bundled hf command is missing" >&2
+    exit 1
+  fi
+
+  # A unique staging directory isolates interrupted or orphaned downloads and
+  # prevents different revisions from sharing files.
+  staging_dir="$(mktemp -d "$models_dir/.$model_id.$model_revision.partial.XXXXXX")"
+  # The pinned repositories are public; do not send local Hugging Face credentials.
+  unset HF_TOKEN HUGGING_FACE_HUB_TOKEN
+  export HF_HUB_DISABLE_IMPLICIT_TOKEN=1
+  "$hf" download "$model_repo" \
+    --revision "$model_revision" \
+    --local-dir "$staging_dir" &
+  hf_pid=$!
+  wait "$hf_pid"
+  hf_pid=""
+  for required_file in $required_files; do
+    if [ ! -f "$staging_dir/$required_file" ]; then
+      echo "ERROR: download of $model_id is missing $required_file" >&2
+      exit 1
+    fi
+  done
+  printf '%s\n' "$model_revision" > "$staging_dir/.omlx-revision"
+
+  if [ -e "$model_dir" ] || [ -L "$model_dir" ]; then
+    mv "$model_dir" "$pending_backup"
+  fi
+  if ! mv "$staging_dir" "$model_dir"; then
+    if [ -e "$pending_backup" ] || [ -L "$pending_backup" ]; then
+      mv "$pending_backup" "$model_dir" || echo "ERROR: restore the previous model from $pending_backup" >&2
+    fi
+    exit 1
+  fi
+  if [ -e "$pending_backup" ] || [ -L "$pending_backup" ]; then
+    retain_backup
+  fi
+'''
+
+[tasks."omlx:start"]
+description = "Start the local oMLX OpenAI-compatible server"
+run = '''
+  set -eu
+
+  if ! command -v omlx >/dev/null 2>&1; then
+    echo "ERROR: oMLX is not installed; run: mise run omlx:install" >&2
+    exit 1
+  fi
+
+  omlx start
+'''
+
+[tasks."omlx:restart"]
+description = "Restart the managed oMLX server to reload settings and models"
+run = '''
+  set -eu
+
+  if ! command -v omlx >/dev/null 2>&1; then
+    echo "ERROR: oMLX is not installed; run: mise run omlx:install" >&2
+    exit 1
+  fi
+
+  omlx restart
+'''

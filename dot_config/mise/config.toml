@@ -1,3 +1,6 @@
 [settings]
 experimental = true
 idiomatic_version_file_enable_tools = []
+# Delay brand-new releases of `latest` tools to limit supply-chain risk. Bypass one
+# command in an emergency with `MISE_MINIMUM_RELEASE_AGE=0`.
+minimum_release_age = "3d"

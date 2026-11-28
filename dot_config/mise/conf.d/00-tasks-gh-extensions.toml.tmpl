@@ -1,0 +1,41 @@
+{{- /* Mise tasks for pinned GitHub CLI extensions and the Proton CLI. */ -}}
+[tasks."gh:dash:install"]
+alias = "ghdi"
+description = "Install or update the pinned gh-dash GitHub CLI extension"
+run = '''
+  set -eu
+
+  if ! command -v gh >/dev/null 2>&1; then
+    echo "Skipping gh-dash: gh is not installed" >&2
+    exit 0
+  fi
+
+  installed_version=$(NO_COLOR=1 gh extension list 2>/dev/null | awk '$1 == "gh" && $2 == "dash" && $3 == "dlvhdr/gh-dash" { print $4; exit }')
+  if [ "$installed_version" = "v4.26.3" ]; then
+    exit 0
+  fi
+
+  if ! gh extension install dlvhdr/gh-dash --pin v4.26.3 --force; then
+    echo "WARNING: gh-dash was not installed; log in to the active gh profile and run mise run ghdi" >&2
+  fi
+'''
+
+[tasks."gh:enhance:install"]
+description = "Install or update the gh-enhance GitHub CLI extension"
+run = '''
+  set -eu
+
+  if ! command -v gh >/dev/null 2>&1; then
+    echo "Skipping gh-enhance: gh is not installed" >&2
+    exit 0
+  fi
+
+  if ! gh extension install dlvhdr/gh-enhance --pin v0.8.1 --force; then
+    echo "WARNING: gh-enhance was not installed; log in to the active gh profile and run mise run gh:enhance:install" >&2
+  fi
+'''
+
+[tasks."proton:mise:update"]
+hide = true
+description = "Update Proton CLI via mise hook"
+run = "mise run proton:cli:update"

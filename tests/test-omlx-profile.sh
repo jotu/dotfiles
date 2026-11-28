@@ -11,7 +11,7 @@ for profile in 'darwin false' 'darwin true'; do
     '. + {chezmoi: {os: $os, arch: "arm64", sourceDir: $src}} | .work.enable = $work' \
     "$repo_root/tests/fixtures/chezmoi-data.json")
   render() { chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" --override-data "$data" --file "$1"; }
-  render "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" >"$tmp_dir/base.toml"
+  render "$repo_root/dot_config/mise/conf.d/00-tasks-omlx.toml.tmpl" >"$tmp_dir/base.toml"
   chezmoi --config /dev/null --config-format toml execute-template --with-stdin \
     '{{ .chezmoi.stdin | fromToml | toJson }}' <"$tmp_dir/base.toml" >"$tmp_dir/base.json"
   render "$repo_root/.chezmoitemplates/pi-settings.json.tmpl" >"$tmp_dir/settings.json"

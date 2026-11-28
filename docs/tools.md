@@ -9,7 +9,7 @@ Common aliases are kept short and recognizable:
 | `cx` | `claude` | Start Claude with its normal permission mode when installed |
 | `cy` | `codex` | Start Codex with its normal approval mode when installed |
 | `cm` | `chezmoi` | Manage the dotfiles source |
-| `m` / `mup` | `mise` / `MISE_MINIMUM_RELEASE_AGE=0 mise up` | Mise CLI and update |
+| `m` / `mup` | `mise` / `mise up` | Mise CLI and update |
 | `g` | `git` | Git CLI |
 | `d` | `docker` | Docker CLI |
 | `k` | `kubectl` | Kubernetes CLI |
@@ -35,6 +35,21 @@ Common aliases are kept short and recognizable:
 Aliases for optional tools are defined only when the command is installed. Mise is the macOS bootstrap layer, using its Homebrew-compatible backend for host packages and its native short commands such as `mise i`, `mise r`, and `mise x` for versioned developer tools.
 
 `sar` and `avr` are shell functions because SSH-agent and AWS Vault environment changes must persist in the current shell.
+
+## Version policy
+
+Mise resolves most tools to `latest`, and `minimum_release_age = "3d"` in `~/.config/mise/config.toml` skips releases newer than three days. The delay applies when Mise resolves a version request. Exact pins and lockfile versions skip it. Mise verifies GitHub attestations and SLSA provenance when a backend provides them. Homebrew packages under `[bootstrap.packages]` follow `latest` without a separate delay.
+
+Pin an exact version in `00-base.toml.tmpl` when a tool holds credentials or runs as an agent, since a compromised release would act with your access, or when a version needs review before use. Renovate proposes each pin update after its own, longer seven-day delay and never merges it, because pinned tools hold credentials and a bump needs your review. Current pins:
+
+| Pin | Why |
+| --- | --- |
+| `pi-coding-agent`, `@openai/codex` | Coding agents with filesystem and network access |
+| `ByteNess/aws-vault` | Brokers AWS credentials from the Keychain |
+| `max-sixty/worktrunk` | Reviewed together with the managed Pi extension |
+| `node`, `python`, `yarn` | Compatibility |
+
+To take an urgent security release inside the delay, run `MISE_MINIMUM_RELEASE_AGE=0 mise up <tool>`, then review the change. To pin another tool, write an exact `x.y.z` version in the `[tools]` table; the Renovate patterns for `github:` and `npm:` keys then track it.
 
 ## Command correction
 
@@ -85,7 +100,7 @@ On a machine without the managed setup, install `gh` with the platform package m
 
 ```bash
 # macOS: mise use --global gh@latest
-# <version>: the dlvhdr/gh-dash pin in dot_config/mise/conf.d/00-base.toml.tmpl
+# <version>: the dlvhdr/gh-dash pin in dot_config/mise/conf.d/00-tasks-gh-extensions.toml.tmpl
 gh extension install dlvhdr/gh-dash --pin <version> --force
 ```
 

@@ -1,0 +1,209 @@
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+[tasks."ssh:agent:restart"]
+alias = "sar"
+description = "Ensure the shared SSH agent and load configured identities"
+run = '''
+  set -eu
+
+  add_if_exists() {
+    if [ -f "$1" ]; then
+      ssh-add "$1" >&2
+    fi
+  }
+
+  if [ -n "${SSH_AUTH_SOCK:-}" ]; then
+    agent_socket="$SSH_AUTH_SOCK"
+  elif [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+    agent_socket="$XDG_RUNTIME_DIR/ssh-agent.sock"
+  else
+    echo "ERROR: XDG_RUNTIME_DIR is unavailable; cannot locate the SSH agent socket" >&2
+    exit 1
+  fi
+
+  if [ -S "$agent_socket" ]; then
+    export SSH_AUTH_SOCK="$agent_socket"
+    printf 'export SSH_AUTH_SOCK=%s\n' "$SSH_AUTH_SOCK"
+  else
+    agent_env=$(ssh-agent -a "$agent_socket" -s | sed '/^echo Agent pid/d')
+    eval "$agent_env"
+    printf '%s\n' "$agent_env"
+  fi
+  add_if_exists "$HOME/.ssh/id_user"
+  add_if_exists "$HOME/.ssh/id_org"
+  add_if_exists "$HOME/.ssh/id_personal"
+'''
+
+[tasks."dotfiles:health:check"]
+alias = "dhc"
+description = "Validate gh, ssh agent, repo roots, and macOS tooling"
+run = '''
+  set -eu
+
+  for command_name in mise aerospace; do
+    if ! command -v "$command_name" >/dev/null 2>&1; then
+      echo "ERROR: $command_name not found in PATH"
+      exit 1
+    fi
+  done
+
+  expand_path() {
+    case "$1" in
+      "~") printf "%s\n" "$HOME" ;;
+      "~/"*) printf "%s/%s\n" "$HOME" "${1#"~/"}" ;;
+      *) printf "%s\n" "$1" ;;
+    esac
+  }
+
+  if ! command -v gh >/dev/null 2>&1; then
+    echo "ERROR: gh not found in PATH"
+    exit 1
+  fi
+
+  if ! command -v ssh-add >/dev/null 2>&1; then
+    echo "ERROR: ssh-add not found in PATH"
+    exit 1
+  fi
+
+  gh_status_cmd='env -u GH_TOKEN -u GITHUB_TOKEN gh auth status --hostname github.com'
+
+  check_gh_login() {
+    local config_dir="$1"
+    local profile_name="$2"
+
+    if ! GH_CONFIG_DIR="$config_dir" $gh_status_cmd >/dev/null 2>&1; then
+      echo "ERROR: gh is not logged in for $profile_name profile (GH_CONFIG_DIR=$config_dir)"
+      echo "Run: GH_CONFIG_DIR=\"$config_dir\" gh auth login --hostname github.com"
+
+      if GH_CONFIG_DIR="$HOME/.config/gh" $gh_status_cmd >/dev/null 2>&1; then
+        echo "Hint: you are logged into default ~/.config/gh, but this profile uses GH_CONFIG_DIR=$config_dir"
+      fi
+
+      exit 1
+    fi
+  }
+
+  gh_personal_dir=$(expand_path "~/.config/gh-personal")
+  check_gh_login "$gh_personal_dir" "personal"
+  gh_work_dir=$(expand_path "~/.config/gh-work")
+  check_gh_login "$gh_work_dir" "work"
+  personal_key_path="$HOME/.ssh/id_personal"
+  if [ ! -f "$personal_key_path" ]; then
+    echo "ERROR: required SSH key file is missing: $personal_key_path"
+    exit 1
+  fi
+  org_key_path="$HOME/.ssh/id_org"
+  org_cert_path="$HOME/.ssh/id_org-cert.pub"
+  if [ ! -f "$org_key_path" ] && [ ! -f "$org_cert_path" ]; then
+    echo "ERROR: expected work org key or certificate file"
+    echo "Missing both: $org_key_path and $org_cert_path"
+    exit 1
+  fi
+
+  keys_output=$(ssh-add -l 2>&1 || true)
+  if printf "%s" "$keys_output" | grep -q "Could not open a connection to your authentication agent"; then
+    echo "ERROR: ssh-agent is not available in this shell session"
+    echo "Run: eval \"$(ssh-agent -s)\""
+    exit 1
+  fi
+
+  loaded_keys=$(printf "%s\n" "$keys_output" | grep -c "SHA256:" || true)
+  if [ "$loaded_keys" -lt 1 ]; then
+    echo "ERROR: ssh-agent has no loaded identities"
+    echo "Run: ssh-add ~/.ssh/id_personal"
+    echo "Then: ssh-add ~/.ssh/id_org"
+    echo "If your org uses SSH certificates, also run: ssh-add ~/.ssh/id_org-cert.pub"
+    exit 1
+  fi
+  work_root="~/work"
+  personal_root="~/personal"
+
+  if [ -z "$work_root" ] || [ -z "$personal_root" ]; then
+    echo "ERROR: work.git.rootDir and personal.git.rootDir must be set in local chezmoi data"
+    exit 1
+  fi
+
+  work_root=$(expand_path "$work_root")
+  personal_root=$(expand_path "$personal_root")
+
+  if [ ! -d "$work_root" ]; then
+    echo "ERROR: work root dir does not exist: $work_root"
+    exit 1
+  fi
+
+  if [ ! -d "$personal_root" ]; then
+    echo "ERROR: personal root dir does not exist: $personal_root"
+    exit 1
+  fi
+
+  echo "OK: dotfiles health checks passed"
+ '''
+
+[tasks."gh:auth:login:personal"]
+alias = "ghlp"
+description = "Login gh personal profile"
+run = '''
+  set -eu
+
+  expand_path() {
+    case "$1" in
+      "~") printf "%s\n" "$HOME" ;;
+      "~/"*) printf "%s/%s\n" "$HOME" "${1#"~/"}" ;;
+      *) printf "%s\n" "$1" ;;
+    esac
+  }
+
+  gh_personal_dir=$(expand_path "~/.config/gh-personal")
+  env -u GITHUB_TOKEN -u GH_TOKEN GH_CONFIG_DIR="$gh_personal_dir" gh auth login --hostname github.com --git-protocol https
+'''
+[tasks."gh:auth:login:work"]
+alias = "ghlw"
+description = "Login gh work profile"
+run = '''
+  set -eu
+
+  expand_path() {
+    case "$1" in
+      "~") printf "%s\n" "$HOME" ;;
+      "~/"*) printf "%s/%s\n" "$HOME" "${1#"~/"}" ;;
+      *) printf "%s\n" "$1" ;;
+    esac
+  }
+
+  gh_work_dir=$(expand_path "~/.config/gh-work")
+  env -u GITHUB_TOKEN -u GH_TOKEN GH_CONFIG_DIR="$gh_work_dir" gh auth login --hostname github.com --git-protocol ssh
+'''
+
+[tasks."gh:auth:status:all"]
+alias = "ghsa"
+description = "Show gh auth status for personal and work profiles"
+run = '''
+  set -eu
+
+  expand_path() {
+    case "$1" in
+      "~") printf "%s\n" "$HOME" ;;
+      "~/"*) printf "%s/%s\n" "$HOME" "${1#"~/"}" ;;
+      *) printf "%s\n" "$1" ;;
+    esac
+  }
+
+  gh_personal_dir=$(expand_path "~/.config/gh-personal")
+  echo "Personal profile ($gh_personal_dir):"
+  env -u GH_TOKEN -u GITHUB_TOKEN GH_CONFIG_DIR="$gh_personal_dir" gh auth status --hostname github.com
+  gh_work_dir=$(expand_path "~/.config/gh-work")
+  echo
+  echo "Work profile ($gh_work_dir):"
+  env -u GH_TOKEN -u GITHUB_TOKEN GH_CONFIG_DIR="$gh_work_dir" gh auth status --hostname github.com
+'''

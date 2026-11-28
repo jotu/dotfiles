@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin"
 data=$(jq -c '.work.enable = false | .chezmoi = {os: "darwin", arch: "arm64"}' "$repo_root/tests/fixtures/chezmoi-data.json")
 chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" --override-data "$data" \
-  --file "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" >"$tmp/base.toml"
+  --file "$repo_root/dot_config/mise/conf.d/00-tasks-omlx.toml.tmpl" >"$tmp/base.toml"
 yq -p toml -oy -r '.tasks."omlx:install".run' "$tmp/base.toml" >"$tmp/task.sh"
 pinned=$(sed -n 's/.*tap_commit="\([0-9a-f]*\)".*/\1/p' "$tmp/task.sh")
 cat >"$tmp/bin/brew" <<'MOCK'

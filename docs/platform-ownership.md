@@ -71,7 +71,7 @@ Reference sections:
 
 ## Mise Task Conventions
 
-- Manage only repo-owned personal mise fragments here, primarily `dot_config/mise/conf.d/00-*` and managed helpers under `dot_config/mise/scripts/` and `dot_config/mise/tasks/`.
+- Manage only repo-owned personal mise fragments here, primarily `dot_config/mise/conf.d/*` and managed helpers under `dot_config/mise/scripts/` and `dot_config/mise/tasks/`.
 - Treat unmanaged or externally owned local fragments such as `10-*`, `20-*`, and other non-chezmoi files as out of scope unless explicitly requested.
 - Keep short task logic in bash.
 - Move more complex task logic into Node.js helpers.
@@ -84,7 +84,7 @@ Reference sections:
 
 Chezmoi configuration is created manually on each machine at `~/.config/chezmoi/chezmoi.toml`; it is not stored in this repository. Configure the required `.data` values (listed in [data-keys.md](data-keys.md)) before applying these templates, including `work.enable`, your name, editor, GitHub username, personal Git email, Git username, signing key, SSH key filename, Git roots, and GitHub profile paths. For work machines, set `github.workUsername` or `work.git.username`; those profile-specific values remain local and take precedence over personal values. Do not commit that private configuration here.
 
-The committed `00-*` Mise fragments form the personal baseline. Unmanaged `10-*` and `20-*` fragments belong to local/company/project layers and remain outside this repository.
+The committed `00-*` Mise fragments form the personal baseline, including `00-tasks-*`. Unmanaged `10-*` and `20-*` fragments belong to local/company/project layers and remain outside this repository.
 
 ## Privacy Boundary
 

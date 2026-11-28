@@ -90,3 +90,20 @@ test("rendered profiles pin Pi only where Mise owns it", () => {
     }
   }
 });
+
+test("Renovate tracks every pinned credential-bearing tool in the global Mise config", () => {
+  const extract = (description) => {
+    const manager = config.customManagers.find((item) => item.description === description);
+    assert.ok(manager, description);
+    return [...template.matchAll(new RegExp(manager.matchStrings[0], "g"))].map((match) => ({
+      name: match.groups.packageName ?? match.groups.depName,
+      version: match.groups.currentValue,
+    }));
+  };
+  const github = extract("Update GitHub-release-backed mise tools and their documentation");
+  const npm = extract("Update exact npm tool pins in the global Mise config");
+  const pinned = (list, name) => list.find((item) => item.name === name)?.version;
+  assert.match(pinned(github, "max-sixty/worktrunk"), /^\d+\.\d+\.\d+$/);
+  assert.match(pinned(github, "ByteNess/aws-vault"), /^\d+\.\d+\.\d+$/);
+  assert.match(pinned(npm, "@openai/codex"), /^\d+\.\d+\.\d+$/);
+});

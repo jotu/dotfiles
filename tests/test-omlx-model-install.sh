@@ -12,7 +12,7 @@ data=$(jq -c --arg src "$repo_root" \
   "$repo_root/tests/fixtures/chezmoi-data.json")
 chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" \
   --override-data "$data" \
-  --file "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" >"$tmp_dir/base.toml"
+  --file "$repo_root/dot_config/mise/conf.d/00-tasks-omlx.toml.tmpl" >"$tmp_dir/base.toml"
 chezmoi --config /dev/null --config-format toml execute-template --with-stdin \
   '{{ .chezmoi.stdin | fromToml | toJson }}' <"$tmp_dir/base.toml" |
   jq -r '.tasks["omlx:model:install"].run' >"$tmp_dir/install.sh"
@@ -134,7 +134,7 @@ data=$(jq -c --arg src "$repo_root" \
   "$repo_root/tests/fixtures/chezmoi-data.json")
 chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" \
   --override-data "$data" \
-  --file "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" >"$tmp_dir/work-base.toml"
+  --file "$repo_root/dot_config/mise/conf.d/00-tasks-omlx.toml.tmpl" >"$tmp_dir/work-base.toml"
 chezmoi --config /dev/null --config-format toml execute-template --with-stdin \
   '{{ .chezmoi.stdin | fromToml | toJson }}' <"$tmp_dir/work-base.toml" |
   jq -r '.tasks["omlx:model:install"].run' >"$tmp_dir/install.sh"

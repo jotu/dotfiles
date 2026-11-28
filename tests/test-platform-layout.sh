@@ -116,6 +116,9 @@ not_contains private_dot_ssh/config.tmpl 'eq .chezmoi.os "darwin"'
 not_contains bootstrap 'omarchy install'
 contains run_onchange_after_sync-pi-subagent.sh.tmpl 'command -v pi >/dev/null 2>&1'
 grep -Eq '^"github:max-sixty/worktrunk" = "[0-9]+\.[0-9]+\.[0-9]+"$' "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" || fail 'Worktrunk must be pinned to an exact version'
+for pin in '"github:ByteNess/aws-vault"' '"npm:@openai/codex"'; do
+  grep -Eq "^$pin = \"[0-9]+\.[0-9]+\.[0-9]+\"\$" "$repo_root/dot_config/mise/conf.d/00-base.toml.tmpl" || fail "$pin must be pinned to an exact version"
+done
 not_contains bootstrap 'omarchy pkg add worktrunk'
 contains dot_pi/agent/extensions/worktrunk.ts 'agent_start'
 contains dot_pi/agent/extensions/worktrunk.ts 'agent_settled'
@@ -171,7 +174,7 @@ for agent in security-auditor test-engineer web-performance-auditor; do
 done
 contains GLOSSARY.md '**Pi skill**'
 contains GLOSSARY.md '**Specialist agent**'
-not_contains dot_config/mise/conf.d/00-base.toml.tmpl 'eq .chezmoi.os "darwin"'
+for f in dot_config/mise/conf.d/*.toml.tmpl; do not_contains "$f" 'eq .chezmoi.os "darwin"'; done
 contains dot_config/gh-work/hosts.yml.tmpl 'else if and (hasKey . "work")'
 not_contains dot_zshrc.tmpl 'GITHUB_TOKEN'
 not_contains dot_zshrc.tmpl 'GH_TOKEN'
