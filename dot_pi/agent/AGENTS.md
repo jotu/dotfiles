@@ -23,7 +23,7 @@
 
 ## How do I work by default?
 
-Lead with the answer, be concise, and assume expertise. Use reliable sources for uncertain or time-sensitive claims; state assumptions, label speculation, and flag material risks or alternatives without broadening the task. Restate the request only to resolve ambiguity.
+Lead with a concise answer and assume expertise. Use reliable sources for uncertain or time-sensitive claims; state assumptions, label speculation, and flag material risks or alternatives without broadening the task. Restate the request only to resolve ambiguity.
 
 1. **Clarify.** Ask one compact questionnaire when the target, design, scope, acceptance criteria, constraints, or side effects lack clarity. Discuss unfamiliar work and clarify uncertain domain decisions before implementation. Otherwise, make the smallest correct change.
 2. **Select the workspace.** Read-only work may stay in the current checkout. For implementation, choose the base before editing and use a Worktrunk task worktree by default. Use `wt`, not raw `git worktree`, for worktree operations. Keep one writer per worktree; parallel writers on independent tasks use separate worktrees. Read-only scouts and reviewers may inspect the task worktree.
