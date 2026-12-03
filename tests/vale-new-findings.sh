@@ -75,9 +75,9 @@ changed_markdown() {
 
 vale_rules_changed() {
   local base="$1"
-  [[ -n "$(git -C "$repo_root" diff --name-only "$base" -- .vale.ini .vale/styles)" ]] && return 0
-  [[ -n "$(git -C "$repo_root" ls-files --others --exclude-standard -- .vale.ini .vale/styles)" ]] && return 0
-  return 1
+  shift
+  [[ -n "$(git -C "$repo_root" diff --name-only "$base" -- "$@")" ]] ||
+    [[ -n "$(git -C "$repo_root" ls-files --others --exclude-standard -- "$@")" ]]
 }
 
 # Run Vale on the given paths and print its JSON object (keys are the paths as given).
@@ -101,14 +101,31 @@ report_findings() {
       else "\($path):\($line): \(.Severity // "suggestion") [\($check)] \($msg)" end' <<<"$alerts"
 }
 
+review_vendored_styles() {
+  local path output
+  local -a paths=()
+  while IFS= read -r -d '' path; do
+    [[ -f "$repo_root/$path" && ! -L "$repo_root/$path" ]] && paths+=("$path")
+  done < <(git -C "$repo_root" ls-files -z -- '*.md')
+  output=$(vale_alerts "${paths[@]}") || return 2
+  printf 'Vendored Vale styles changed; full scan findings by severity (advisory):\n'
+  jq -c '[.[][]] | group_by(.Severity) | map({severity: .[0].Severity, count: length})' <<<"$output" || return 2
+}
+
 check() {
   local base="$1" current previous
   local pair
   local -a pairs=() current_paths=() baseline_paths=()
 
-  if [[ "$base" != "-" ]] && vale_rules_changed "$base"; then
-    printf 'Vale configuration changed; run a full Vale review before comparing against the existing baseline.\n' >&2
-    return 2
+  if [[ "$base" != "-" ]]; then
+    if vale_rules_changed "$base" .vale.ini .vale/styles ':(exclude).vale/styles/alex' ':(exclude).vale/styles/write-good'; then
+      printf 'Vale configuration changed; run a full Vale review before comparing against the existing baseline.\n' >&2
+      return 2
+    fi
+    if vale_rules_changed "$base" .vale/styles/alex .vale/styles/write-good; then
+      review_vendored_styles || return 2
+      # Lint both versions of changed Markdown with the updated styles below.
+    fi
   fi
 
   while IFS= read -r pair; do

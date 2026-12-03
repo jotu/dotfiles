@@ -29,4 +29,30 @@ extra=$(alert write-good.E-Prime suggestion "Avoid 'is'." is 1)
 result=$(new_findings "[$(alert)]" "[$(alert),$extra]")
 assert_eq "$result" "[$extra]" 'new rule'
 
+# A vendored package update runs the full scan, then the Markdown check.
+result=$(
+  vale_rules_changed() { [[ "$2" == '.vale/styles/alex' ]]; }
+  review_vendored_styles() { printf 'Full scan\n'; }
+  changed_markdown() { :; }
+  check HEAD
+)
+assert_eq "$result" $'Full scan\nNo changed Markdown files to lint.' 'vendored update'
+
+# A failed full scan stops the check, and local configuration changes still fail closed.
+rc=0
+(
+  vale_rules_changed() { [[ "$2" == '.vale/styles/alex' ]]; }
+  review_vendored_styles() { return 2; }
+  changed_markdown() { :; }
+  check HEAD
+) >/dev/null 2>&1 || rc=$?
+assert_eq "$rc" '2' 'failed vendored scan'
+
+rc=0
+(
+  vale_rules_changed() { [[ "$2" == '.vale.ini' ]]; }
+  check HEAD
+) >/dev/null 2>&1 || rc=$?
+assert_eq "$rc" '2' 'local configuration change'
+
 printf 'Vale baseline comparison checks passed.\n'
