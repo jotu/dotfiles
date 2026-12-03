@@ -1,6 +1,6 @@
 # Pi setup
 
-Chezmoi manages Pi's configuration, extensions, agents, prompts, and skills on macOS. Mise provides Pi, pinned in `dot_config/mise/conf.d/00-base.toml.tmpl`. The local model setup lives in [omlx.md](omlx.md). Isolated sessions are in [pi-isolation.md](pi-isolation.md).
+Chezmoi manages Pi's configuration, extensions, agents, prompts, and Pi-specific skills under `dot_pi/agent/`. Mise provides Pi, pinned in `dot_config/mise/conf.d/00-base.toml.tmpl`. The local model setup lives in [omlx.md](omlx.md). Isolated sessions are in [pi-isolation.md](pi-isolation.md).
 
 ## Commands
 
@@ -20,7 +20,7 @@ mise run we:skills:update              # work profile only; skips when `we` is a
 
 ## Managed extensions
 
-All extensions live in `dot_pi/agent/extensions/`. This setup uses standard Pi only.
+Managed extensions live in `dot_pi/agent/extensions/`. Prefer Node.js built-ins and libraries provided by Pi. Add third-party dependencies only for a clear need, with source review and a pinned version.
 
 | Extension | Job |
 | --- | --- |
@@ -54,7 +54,7 @@ The package list works as a denylist. On apply, Chezmoi removes `npm:pi-mcp-adap
 
 ## Skills
 
-Pi discovers `~/.pi/agent/skills` and the shared `~/.agents/skills` catalog, which other agents also read. The managed settings prefer the shared copy of each selected Matt skill. In the work profile, a Pi-local `pr` skill takes precedence over a shared one. Exclusions change discovery only and delete nothing. After adding or removing a shared skill, apply the settings and restart Pi.
+Pi discovers `~/.pi/agent/skills` and the shared `~/.agents/skills` catalog, which other agents also read. Keep upstream copies in the shared catalog and reserve `dot_pi/agent/skills` for Pi-specific skills and adaptations. The managed settings prefer the shared copy of each selected Matt skill. In the work profile, a Pi-local `pr` skill takes precedence over a shared one. Exclusions change discovery only and delete nothing. After adding or removing a shared skill, apply the settings and restart Pi.
 
 - **Matt skills.** An explicit allowlist from the stable `skills/engineering` and `skills/productivity` directories, pinned to a commit. The personal profile adds `pr`; work setups bring their own.
 - **Socratic tutor.** The Jane Street skill, pinned to its own commit.
@@ -78,7 +78,7 @@ Pi runs with your permissions and provides no isolation. Treat repository files,
 - **Allows** reads anywhere, builds, tests, lockfile installs, local commits, and explicitly local Kubernetes contexts and loopback database targets.
 - **Headless runs** block anything that would need confirmation, including `subagent` calls with project or both scopes. Use user scope or an interactive session. Interactive mode does not guarantee a project-agent prompt, because the bundled extension can skip it for trusted projects.
 
-The gate may miss custom credential locations and cannot see extension-internal credential reads or network requests. Its allowances (writes in any linked worktree, relative recursive deletes, `wt merge`) grant no permission: agent policy in `dot_pi/agent/AGENTS.md` still limits writes to the assigned worktree, deletes to outputs the task rebuilds, and `wt merge` to an explicit request.
+Shell indirection and other processes can bypass the gate. It may miss custom credential locations and cannot see extension-internal credential reads or network requests. Its allowances (writes in any linked worktree, relative recursive deletes, `wt merge`) grant no permission. Follow the scope and approval rules in `dot_pi/agent/AGENTS.md`.
 
 ### Untrusted tool results
 
@@ -96,7 +96,7 @@ PI_TOOL_RESULTS_TEST_SDK=<approved-package-directory> mise run test:pi:untrusted
 
 ## Learning capture
 
-`/learn [focus]` extracts one self-contained concept from the current investigation and creates it through the Obsidian CLI, without overwriting existing notes. Chezmoi sets only non-sensitive values (vault name `base`, folder `1 - Notes`, template `5 - Templates/Atomic Note.md`), never a vault path or note content.
+`/learn [focus]` extracts one self-contained concept from the current investigation and creates it through the Obsidian CLI, without overwriting existing notes. Chezmoi sets only non-sensitive values (vault name `base`, folder `1 - Notes`, template `5 - Templates/Atomic Note.md`), never a vault path or note content. `OBSIDIAN_VAULT` selects the vault by name, `OBSIDIAN_VAULT_PATH` optionally verifies its path, and `OBSIDIAN_ATOMIC_NOTES_DIR` selects a directory relative to the vault.
 
 Permission to create the note ends when the request settles, on session tree changes or shutdown, and on other input the input handler sees. Slash commands can bypass that handler. Retry a read error within the same request. If creation stops or fails, inspect the vault before retrying. Note content travels in a command-line argument that other local processes can see, and template substitution can alter literal placeholder text, so check the saved note.
 
