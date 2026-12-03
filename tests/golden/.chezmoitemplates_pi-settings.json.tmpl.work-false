@@ -15,6 +15,7 @@
   "defaultThinkingLevel": "medium",
   "enabledModels": [
     "github-copilot/gpt-6.1-terra",
+    "github-copilot/mai-code-2",
     "github-copilot/claude-sonnet-5.5",
     "omlx/qwen3.5-9b-4bit",
     "omlx/qwen3.5-4b-4bit",

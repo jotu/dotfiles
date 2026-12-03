@@ -34,6 +34,7 @@
   "enabledModels": [
     "{{ $provider }}/{{ $model }}"
 {{- if not .work.enable }},
+    "github-copilot/mai-code-2",
     "github-copilot/claude-sonnet-5.5"
 {{- end }}
 {{- if and (not .work.enable) (eq .chezmoi.os "darwin") }},
