@@ -7,11 +7,11 @@ OBSIDIAN_ATOMIC_NOTES_DIR = "1 - Notes"
 OBSIDIAN_ATOMIC_NOTE_TEMPLATE = "5 - Templates/Atomic Note.md"
 
 [hooks]
-# Mise installs tools only. Pi skills and the subagent extension change through
-# explicit tasks (pi:shared-skills:install, pi:subagent:sync, we:skills:update).
+# Reconcile pinned shared skills after tool installs; subagent sync stays explicit.
 postinstall = [
   { task = "gh:dash:install" },
   { task = "gh:enhance:install" },
+  { task = "pi:shared-skills:install" },
 ]
 
 # Mise manages the macOS host package layer directly in the Apple Silicon
