@@ -35,6 +35,8 @@ mise exec -- mise bootstrap packages apply
 
 `mise-github` supplies a scoped GitHub token so tool downloads avoid anonymous API rate limits; see [git-identity.md](git-identity.md).
 
+After installing tools, run `mise run pi:shared-skills:install` to install the shared skills on a fresh machine. Or run `mup`; see [Pi setup](pi.md#subagents). Tool installation alone does not install these skills.
+
 Mise installs the declared macOS formulae and casks into `/opt/homebrew`. Keep those declarations under Mise ownership: use Mise to upgrade them rather than running a general `brew upgrade`.
 
 ### Personal local-model setup

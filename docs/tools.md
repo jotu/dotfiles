@@ -9,7 +9,7 @@ Common aliases are kept short and recognizable:
 | `cx` | `claude` | Start Claude with its normal permission mode when installed |
 | `cy` | `codex` | Start Codex with its normal approval mode when installed |
 | `cm` | `chezmoi` | Manage the dotfiles source |
-| `m` / `mup` | `mise` / `mise up` | Mise CLI and update |
+| `m` / `mup` | `mise` / `mise run tools:update` | Mise CLI and sequential tool, skill, and Pi subagent updates |
 | `g` | `git` | Git CLI |
 | `d` | `docker` | Docker CLI |
 | `k` | `kubectl` | Kubernetes CLI |

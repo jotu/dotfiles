@@ -43,7 +43,11 @@ run = "bash tests/test-pi-skills.sh"
 
 [tasks."test:pi:subagent-installer"]
 description = "Test bundled subagent discovery and installation"
-run = "bash tests/test-pi-subagent-installer.sh"
+run = ["bash tests/test-pi-subagent-installer.sh", "bash tests/test-global-pi-subagent.sh"]
+
+[tasks."test:tools:update"]
+description = "Test tool update orchestration with stub commands"
+run = "node --test tests/test-tools-update.mjs"
 
 [tasks."test:pi:renovate"]
 description = "Test Renovate's Pi version extraction contract offline"
@@ -107,6 +111,7 @@ depends = [
   "test:pi:skills",
   "test:pi:subagent-installer",
   "test:pi:renovate",
+  "test:tools:update",
   "test:pi:smart-zone",
   "test:pi:obsidian-learning",
   "test:pi:safety-gate",

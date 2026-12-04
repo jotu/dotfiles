@@ -99,7 +99,7 @@ install_skills() {
   load_managed_matt_skills
   local skill update_existing=false
   local -a missing_skills=() refresh_skills=()
-  if [ "${MISE_INSTALLED_TOOLS:-[]}" != '[]' ]; then
+  if [ "${1:-}" = refresh ] || [ "${MISE_INSTALLED_TOOLS:-[]}" != '[]' ]; then
     update_existing=true
   fi
   for skill in "${matt_skills[@]}"; do
@@ -117,8 +117,7 @@ install_skills() {
   done
 
   if ((${#missing_skills[@]} > 0)); then
-    printf 'Installing missing skills: %s\n' "${missing_skills[*]}"
-    "${skills_cli[@]}" add "$source_repo" --skill "${missing_skills[@]}" --agent pi --global --yes
+    refresh_skills+=("${missing_skills[@]}")
   fi
   if ((${#refresh_skills[@]} > 0)); then
     refresh_pi_skills "${refresh_skills[@]}"
@@ -145,9 +144,10 @@ update_skills() {
 case "${1:-}" in
   check) check_skills ;;
   install) install_skills ;;
+  refresh) install_skills refresh ;;
   update) update_skills ;;
   *)
-    printf 'Usage: %s {check|install|update}\n' "$0" >&2
+    printf 'Usage: %s {check|install|refresh|update}\n' "$0" >&2
     exit 2
     ;;
 esac

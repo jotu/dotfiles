@@ -1,6 +1,17 @@
+[tasks."tools:update"]
+description = "Upgrade tools and refresh shared skills and Pi subagent"
+run = '''
+  set -e
+  mise up
+  mise run pi:matt:skills:refresh
+  mise run pi:socratic-tutor:refresh
+  mise run we:skills:update
+  mise run pi:subagent:sync
+'''
+
 [tasks."pi:subagent:sync"]
 description = "Sync Pi's bundled sub-agent extension; stops on local edits, keeps a backup"
-run = "bash \"$HOME/.config/mise/scripts/install-pi-subagent\""
+run = "bash \"$HOME/.config/mise/scripts/sync-global-pi-subagent\""
 
 [tasks."pi:matt:skills:check"]
 description = "Check the selected stable Matt Pocock skills in the shared catalog"
@@ -9,6 +20,10 @@ run = "bash \"$HOME/.config/mise/scripts/manage-matt-pi-skills\" check"
 [tasks."pi:matt:skills:install"]
 description = "Install missing shared Matt skills; refresh tracked ones with the update task"
 run = "bash \"$HOME/.config/mise/scripts/manage-matt-pi-skills\" install"
+
+[tasks."pi:matt:skills:refresh"]
+description = "Install missing and refresh verified Matt skills"
+run = "bash \"$HOME/.config/mise/scripts/manage-matt-pi-skills\" refresh"
 
 [tasks."pi:matt:skills:update"]
 description = "Update installed stable Matt Pocock skills in the shared catalog"
@@ -21,6 +36,10 @@ run = "bash \"$HOME/.config/mise/scripts/manage-socratic-tutor-skill\" check"
 [tasks."pi:socratic-tutor:install"]
 description = "Install or reconcile the shared Socratic tutor skill"
 run = "bash \"$HOME/.config/mise/scripts/manage-socratic-tutor-skill\" install"
+
+[tasks."pi:socratic-tutor:refresh"]
+description = "Install or refresh the verified Socratic tutor skill"
+run = "bash \"$HOME/.config/mise/scripts/manage-socratic-tutor-skill\" refresh"
 
 [tasks."pi:socratic-tutor:update"]
 description = "Refresh the shared Socratic tutor skill"

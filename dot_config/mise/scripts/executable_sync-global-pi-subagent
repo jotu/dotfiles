@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Resolve only the exact Pi pin from the managed global base configuration.
+set -euo pipefail
+: "${HOME:?HOME is required}"
+config="$HOME/.config/mise/conf.d/00-base.toml"
+version=$(awk '
+  /^\[tools\."npm:@earendil-works\/pi-coding-agent"\]$/ { section = 1; count++; next }
+  /^\[/ { section = 0 }
+  section && /^version = "[0-9]+\.[0-9]+\.[0-9]+"$/ {
+    value = $3; gsub(/"/, "", value); versions++
+  }
+  END { if (count == 1 && versions == 1) print value; else exit 1 }
+' "$config") || { echo "Cannot determine exact global Pi version from $config" >&2; exit 1; }
+# Do not load a project's configuration or accept an inherited install path.
+install_path=$(cd / && unset MISE_TOOL_INSTALL_PATH && mise where "npm:@earendil-works/pi-coding-agent@$version") || {
+  echo "Global Pi $version is not installed; refusing to install or use another version." >&2
+  exit 1
+}
+[ -n "$install_path" ] || { echo "Mise returned an empty Pi install path." >&2; exit 1; }
+MISE_TOOL_INSTALL_PATH="$install_path" bash "$HOME/.config/mise/scripts/install-pi-subagent"

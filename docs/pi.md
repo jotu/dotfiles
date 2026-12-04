@@ -8,9 +8,9 @@ Each command has separate side effects and needs task-specific approval. Review 
 
 ```bash
 chezmoi apply <reviewed-target>        # apply only the approved target
-mise install                           # Pi installs sync its subagent; also reconciles shared skills
+mup # upgrade tools and refresh skills and subagent
 mise run pi:subagent:sync              # sync Pi's bundled subagent extension (stops on local edits)
-mise run pi:shared-skills:install      # install missing shared skills; refresh on tool installs
+mise run pi:shared-skills:install      # install missing shared skills
 mise run pi:matt:skills:check          # show the selected stable Matt skills
 mise run pi:matt:skills:install        # install missing or update existing stable Matt skills
 mise run pi:matt:skills:update         # update installed stable Matt skills
@@ -37,9 +37,9 @@ Managed extensions live in `dot_pi/agent/extensions/`. Prefer Node.js built-ins 
 
 ## Subagents
 
-Chezmoi installs Pi's bundled `subagent` extension if none exists, and never replaces an existing directory. Mise runs the sync on Pi installation or upgrade, not on unrelated tool installs; review the update and local changes before installing.
+Chezmoi installs Pi's bundled `subagent` extension if none exists, and never replaces an existing directory. `mup` runs the sync after upgrading tools; review the update and local changes first.
 
-`mise run pi:subagent:sync` copies the bundled tree (including example agents and prompts) into place. It records a content hash and stops, changing nothing, when a recorded installed copy no longer matches it. An existing copy without a manifest can be replaced, with a backup. Inspect the edits, then rerun with `PI_SUBAGENT_SYNC_FORCE=1` to replace them. Each replacement keeps the previous copy under `~/.pi/agent/backups/subagent/`, outside Pi's discovery path; delete old backups yourself. An explicit Mise install path must contain the bundled source; a manual sync can fall back to another discovered installation. The sync is not atomic against later filesystem failures or concurrent runs.
+`mise run pi:subagent:sync` copies the bundled tree (including example agents and prompts) into place. It records a content hash and stops, changing nothing, when a recorded installed copy no longer matches it. An existing copy without a manifest can be replaced, with a backup. Inspect the edits, then rerun with `PI_SUBAGENT_SYNC_FORCE=1` to replace them. Each replacement keeps the previous copy under `~/.pi/agent/backups/subagent/`, outside Pi's discovery path; delete old backups yourself. Both `mup` and manual sync resolve the exact Pi version pinned in the managed global Mise base configuration, outside the project directory. The version must already be installed and contain the bundled source; sync never installs it or falls back to a project-pinned Pi or a `pi` on `PATH`. The sync is not atomic against later filesystem failures or concurrent runs.
 
 - `scout`, `planner`, `reviewer`, and `worker` use the inherited model, so they work with any provider.
 - `security-auditor`, `test-engineer`, and `web-performance-auditor` have read-only access. Invoke only the one a task needs.
@@ -58,7 +58,8 @@ Pi discovers `~/.pi/agent/skills` and the shared `~/.agents/skills` catalog, whi
 
 - **Matt skills.** An explicit allowlist from the stable `skills/engineering` and `skills/productivity` directories, pinned to a commit. The personal profile adds `pr`; work setups bring their own.
 - **Socratic tutor.** The Jane Street skill, pinned to its own commit.
-- **Updates.** Review upstream changes before advancing a pin. Mise postinstall installs missing shared skills and, when tools were installed or upgraded, refreshes verified skills from the pinned commits. A refresh can overwrite local edits; the managers skip names whose source they cannot verify. The work profile also runs `we skills update` when `we` is available.
+- **Fresh machines.** After applying the Mise configuration and installing tools, run `mise run pi:shared-skills:install` to install missing shared skills, or run `mup`. Tool installation alone does not install these skills.
+- **Updates.** Review upstream changes before advancing a pin. `mup` installs missing shared skills and refreshes verified skills from the pinned commits, even when no tools were upgraded. A refresh can overwrite local edits; the managers skip names whose source they cannot verify. The work profile also runs `we skills update` when `we` is available.
 - **Routing.** The user-invoked `using-agent-skills` router suggests Matt's workflow. Users must invoke skills marked `disable-model-invocation: true`. See [GLOSSARY.md](../GLOSSARY.md) for the difference between Pi skills and specialist agents.
 - **Worktrees.** All worktree lifecycle operations go through Worktrunk (`wt`).
 - **Before removing an old Pi-local copy,** compare its whole directory with the shared copy and keep custom content.
@@ -108,7 +109,7 @@ Renovate proposes Pi updates on its schedule; it never installs or merges them. 
 2. Run `mise run test`. These fixtures show no live compatibility. Mise can run deferred cleanup or post-install work, so use an environment that protects the host or inspect the effects first.
 3. With approval, test the candidate in isolation with the managed extensions loaded, in both profiles: questionnaire, smart-zone widget, Worktrunk status, a user-scoped subagent, and a blocked headless project-scoped subagent call. Use non-sensitive content.
 4. Test `/learn` against a disposable vault, setting `OBSIDIAN_VAULT` (and `OBSIDIAN_VAULT_PATH` if needed) explicitly. Confirm it creates one note and that cancellation before creation cannot create another.
-5. Review the Chezmoi diff and local subagent changes before applying or installing Pi. The Pi postinstall sync uses its explicit install path; for manual sync, `mise where` takes precedence over the `pi` on `PATH`. Restart Pi and record skipped or unsuccessful checks.
+5. Review the Chezmoi diff and local subagent changes before applying or installing Pi. For the sync, supply the reviewed global installation path explicitly. Restart Pi and record skipped or unsuccessful checks.
 
 ## Rex integration
 

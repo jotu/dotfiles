@@ -25,8 +25,10 @@ make_source() {
 # A missing source leaves an existing installation alone.
 mkdir -p "$target"
 printf 'keep\n' >"$target/local.ts"
-env -i HOME="$home" PATH="$bin:/usr/bin:/bin" bash "$installer" 2>"$tmp_dir/skip.log"
-grep -q 'source not found; skipping sync' "$tmp_dir/skip.log"
+if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" bash "$installer" 2>"$tmp_dir/skip.log"; then
+  echo "Missing explicit path must fail" >&2; exit 1
+fi
+grep -q 'refusing project or PATH discovery' "$tmp_dir/skip.log"
 test "$(<"$target/local.ts")" = keep
 
 # An explicit Mise install path takes precedence and replaces the old contents.
@@ -101,10 +103,14 @@ fi
 test "$(<"$target/index.ts")" = 'explicit index'
 test "$(<"$target/agents.ts")" = 'explicit agents'
 
-# Manual sync may fall back to the npm-nested layout reported by Mise.
-env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$nested" bash "$installer"
+# Project-context Mise discovery must never replace the global extension.
+if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$nested" bash "$installer" >"$tmp_dir/project.log" 2>&1; then
+  echo "Project-context discovery must fail" >&2; exit 1
+fi
+test "$(<"$target/index.ts")" = 'explicit index'
+# Explicit paths support npm-nested installations.
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$nested" bash "$installer"
 test "$(<"$target/index.ts")" = 'nested index'
-test "$(<"$target/agents.ts")" = 'nested agents'
 
 # Post-install sync also accepts Mise's non-global npm installation layout.
 modern="$tmp_dir/modern"
@@ -117,76 +123,43 @@ test "$(<"$target/agents.ts")" = 'modern agents'
 # Local edits stop the sync and change nothing; a forced sync backs them up first.
 printf 'stale\n' >"$target/index.ts"
 printf 'stale\n' >"$target/agents.ts"
-if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >"$tmp_dir/edited.log" 2>&1; then
+if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$modern" bash "$installer" >"$tmp_dir/edited.log" 2>&1; then
   printf 'Local edits must stop the sync.\n' >&2
   exit 1
 fi
 grep -q 'Local edits found' "$tmp_dir/edited.log"
 test "$(<"$target/index.ts")" = stale
 rm -rf "$home/.pi/agent/backups"
-env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" PI_SUBAGENT_SYNC_FORCE=1 bash "$installer"
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$modern" PI_SUBAGENT_SYNC_FORCE=1 bash "$installer"
 backup=$(find "$home/.pi/agent/backups/subagent" -mindepth 2 -maxdepth 2 -name subagent)
 test "$(<"$backup/index.ts")" = stale
 # Backups and staging never appear as a second extension below Pi's discovery path.
 test -z "$(find "$home/.pi/agent/extensions" -mindepth 1 -maxdepth 1 ! -name subagent)"
 # A current installation is left untouched.
-env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" | grep -q 'already current'
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$modern" bash "$installer" | grep -q 'already current'
 # A current installation without a manifest gets one, so later edits are detected.
 rm "$target/.pi-sync-sha256"
-env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >/dev/null
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$modern" bash "$installer" >/dev/null
 test -s "$target/.pi-sync-sha256"
 printf 'edited\n' >"$target/index.ts"
-if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >/dev/null 2>&1; then
+if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$modern" bash "$installer" >/dev/null 2>&1; then
   printf 'Edits after the first sync must stop the next sync.\n' >&2
   exit 1
 fi
-env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" PI_SUBAGENT_SYNC_FORCE=1 bash "$installer" >/dev/null
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$modern" PI_SUBAGENT_SYNC_FORCE=1 bash "$installer" >/dev/null
 # A symlinked installation (a development checkout) is never written through.
 mv "$target" "$tmp_dir/dev-checkout"
 ln -s "$tmp_dir/dev-checkout" "$target"
 rm -f "$tmp_dir/dev-checkout/.pi-sync-sha256"
-env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >/dev/null 2>&1 || true
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$modern" bash "$installer" >/dev/null 2>&1 || true
 test ! -e "$tmp_dir/dev-checkout/.pi-sync-sha256"
 rm "$target"
 mv "$tmp_dir/dev-checkout" "$target"
 # An installation without a manifest (from an earlier version) is backed up and replaced.
 rm -f "$target/.pi-sync-sha256"
 printf 'legacy\n' >"$target/index.ts"
-env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$modern" bash "$installer" >/dev/null
+env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$modern" bash "$installer" >/dev/null
 test "$(<"$target/index.ts")" = 'modern index'
 test "$(<"$target/agents.ts")" = 'modern agents'
-
-# Finally, find the bundled source relative to the pi executable.
-pi_root="$tmp_dir/pi"
-make_source "$pi_root/examples/extensions/subagent" executable
-mkdir -p "$pi_root/bin"
-printf '#!/bin/sh\nexit 0\n' >"$pi_root/bin/pi"
-chmod +x "$pi_root/bin/pi"
-env -i HOME="$home" PATH="$pi_root/bin:$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$tmp_dir/missing" bash "$installer"
-test "$(<"$target/index.ts")" = 'executable index'
-test "$(<"$target/agents.ts")" = 'executable agents'
-
-# When a resolver exists, the fallback also follows a symlink to Pi.
-rm "$bin/pi"
-ln -s "$pi_root/bin/pi" "$bin/pi"
-if PATH="$bin:/usr/bin:/bin" bash -c 'if command -v realpath >/dev/null; then realpath "$1"; else readlink -f "$1"; fi' _ "$bin/pi" >/dev/null 2>&1; then
-  printf 'stale\n' >"$target/index.ts"
-  env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$tmp_dir/missing" PI_SUBAGENT_SYNC_FORCE=1 bash "$installer"
-  test "$(<"$target/index.ts")" = 'executable index'
-  test "$(<"$target/agents.ts")" = 'executable agents'
-fi
-
-# A bundled npm executable resolves below the package root, not directly in bin/.
-package_root="$tmp_dir/package"
-make_source "$package_root/examples/extensions/subagent" bundled
-mkdir -p "$package_root/dist/bundle"
-printf '#!/bin/sh\nexit 0\n' >"$package_root/dist/bundle/cli.js"
-chmod +x "$package_root/dist/bundle/cli.js"
-rm "$bin/pi"
-ln -s "$package_root/dist/bundle/cli.js" "$bin/pi"
-if PATH="$bin:/usr/bin:/bin" bash -c 'if command -v realpath >/dev/null; then realpath "$1"; else readlink -f "$1"; fi' _ "$bin/pi" >/dev/null 2>&1; then
-  env -i HOME="$home" PATH="$bin:/usr/bin:/bin" FAKE_MISE_ROOT="$tmp_dir/missing" bash "$installer"
-  test "$(<"$target/index.ts")" = 'bundled index'
-fi
 
 printf 'Pi subagent installer checks passed.\n'

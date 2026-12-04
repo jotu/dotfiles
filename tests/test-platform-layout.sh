@@ -125,7 +125,7 @@ not_contains dot_pi/agent/extensions/worktrunk.ts 'pi.on("agent_end"'
 absent dot_config/mise/scripts/executable_install-pi-plan-mode
 contains dot_config/mise/scripts/executable_manage-matt-pi-skills.tmpl 'MISE_INSTALLED_TOOLS'
 contains dot_config/mise/scripts/executable_install-pi-subagent 'MISE_TOOL_INSTALL_PATH'
-contains dot_config/mise/scripts/executable_install-pi-subagent 'command -v pi'
+contains dot_config/mise/scripts/executable_install-pi-subagent 'refusing project or PATH discovery'
 for skill in grill-me grill-with-docs grilling; do
   not_contains .chezmoiremove ".pi/agent/skills/$skill"
 done

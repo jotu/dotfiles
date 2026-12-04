@@ -7,14 +7,10 @@ OBSIDIAN_ATOMIC_NOTES_DIR = "1 - Notes"
 OBSIDIAN_ATOMIC_NOTE_TEMPLATE = "5 - Templates/Atomic Note.md"
 
 [hooks]
-# Reconcile pinned shared skills after tool installs.
+# Reconcile GitHub CLI extensions after tool installs.
 postinstall = [
   { task = "gh:dash:install" },
   { task = "gh:enhance:install" },
-  { task = "pi:shared-skills:install" },
-{{- if .work.enable }}
-  { task = "we:skills:update" },
-{{- end }}
 ]
 
 # Mise manages the macOS host package layer directly in the Apple Silicon
@@ -109,7 +105,6 @@ lazygit = "latest"
 
 [tools."npm:@earendil-works/pi-coding-agent"]
 version = "1.7.0"
-postinstall = 'bash "$HOME/.config/mise/scripts/install-pi-subagent"'
 
 [settings]
 npm.package_manager = "npm"

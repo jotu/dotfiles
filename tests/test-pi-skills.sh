@@ -108,7 +108,7 @@ EOF_NPX
 chmod +x "$tmp_dir/bin/npx"
 
 run_reconcile() {
-  local manager_script="$1" mise_installed_tools="$2"
+  local manager_script="$1" mise_installed_tools="$2" mode="${3:-install}"
   local fake_skills_json="${FAKE_SKILLS_JSON:-}"
   if [ -z "$fake_skills_json" ]; then
     fake_skills_json='[{"name":"ask-matt","source":"mattpocock/skills"}]'
@@ -118,7 +118,7 @@ run_reconcile() {
     PATH="$tmp_dir/bin:$PATH" \
     HOME="$tmp_dir/home" \
     MISE_INSTALLED_TOOLS="$mise_installed_tools" \
-    bash "$manager_script" install
+    bash "$manager_script" "$mode"
 }
 
 run_update() {
@@ -151,11 +151,15 @@ test "$(grep -c ' pr ' "$tmp_dir/skills.log" || true)" = 0
 
 : >"$tmp_dir/skills.log"
 run_reconcile "$personal_script" '[{"name":"node","version":"22.0.0"}]'
-test "$(grep -c ' add ' "$tmp_dir/skills.log")" = 2
-test "$(grep -c ' update ' "$tmp_dir/skills.log" || true)" = 0
-grep -Fq ' --skill ask-matt --agent pi --global --yes' "$tmp_dir/skills.log"
-test "$(grep -c -- '--agent pi --global --yes' "$tmp_dir/skills.log")" = 2
-grep -Fq 'ask-matt' "$tmp_dir/skills.log"
+test "$(grep -c ' add ' "$tmp_dir/skills.log")" = 1
+grep -Fq ' --skill ask-matt ' "$tmp_dir/skills.log"
+grep -Fq ' code-review ' "$tmp_dir/skills.log"
+
+: >"$tmp_dir/skills.log"
+run_reconcile "$personal_script" '[]' refresh
+test "$(grep -c ' add ' "$tmp_dir/skills.log")" = 1
+grep -Fq ' --skill ask-matt ' "$tmp_dir/skills.log"
+grep -Fq ' code-review ' "$tmp_dir/skills.log"
 
 : >"$tmp_dir/skills.log"
 FAKE_SKILLS_JSON='[{"name":"ask-matt","source":"another/repository"}]' run_reconcile "$personal_script" '[]'
@@ -200,6 +204,9 @@ grep -Eq 'github\.com/janestreet/agent_skills/tree/[0-9a-f]{40} ' "$tmp_dir/skil
 FAKE_SKILLS_JSON='[{"name":"socratic-tutor","source":"janestreet/agent_skills"}]' socratic_run install
 test ! -s "$tmp_dir/skills.log"
 FAKE_SKILLS_JSON='[{"name":"socratic-tutor","source":"janestreet/agent_skills"}]' MISE_INSTALLED_TOOLS='[{"name":"node"}]' socratic_run install
+test -s "$tmp_dir/skills.log"
+: >"$tmp_dir/skills.log"
+FAKE_SKILLS_JSON='[{"name":"socratic-tutor","source":"janestreet/agent_skills"}]' socratic_run refresh
 test -s "$tmp_dir/skills.log"
 : >"$tmp_dir/skills.log"
 FAKE_SKILLS_JSON='[{"name":"socratic-tutor","source":"janestreet/agent_skills"}]' socratic_run update

@@ -45,8 +45,8 @@ if [ "$state" = missing ] && { [ -e "$HOME/.agents/skills/$skill" ] || [ -L "$HO
 fi
 case "${1:-}" in
   check) printf '%-35s %s\n' "$skill" "$state" ;;
-  install)
-    if [ "$state" = missing ] || { [ "$state" = installed ] && [ "${MISE_INSTALLED_TOOLS:-[]}" != '[]' ]; }; then
+  install|refresh)
+    if [ "$state" = missing ] || { [ "$state" = installed ] && { [ "$1" = refresh ] || [ "${MISE_INSTALLED_TOOLS:-[]}" != '[]' ]; }; }; then
       "${cli[@]}" add "$source_repo" --skill "$skill" --agent pi --global --yes
     else
       printf 'Keeping or skipping %s: %s\n' "$skill" "$state"
@@ -57,5 +57,5 @@ case "${1:-}" in
     else
       printf 'Skipping missing or unverified %s: %s\n' "$skill" "$state"
     fi ;;
-  *) printf 'Usage: %s {check|install|update}\n' "$0" >&2; exit 2 ;;
+  *) printf 'Usage: %s {check|install|refresh|update}\n' "$0" >&2; exit 2 ;;
 esac

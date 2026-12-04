@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sync Pi's bundled sub-agent extension on Pi install or via pi:subagent:sync.
+# Sync Pi's bundled sub-agent extension via pi:subagent:sync.
 # Refuses to overwrite local edits and keeps a backup outside Pi's discovery path.
 set -euo pipefail
 
@@ -19,7 +19,7 @@ hash_tree() {
 }
 
 find_source_dir() {
-  local candidate_root pi_bin resolved_pi_bin
+  local candidate_root
 
   find_in_root() {
     candidate_root="$1"
@@ -38,36 +38,8 @@ find_source_dir() {
     return 1
   }
 
-  if [ -n "${MISE_TOOL_INSTALL_PATH:-}" ]; then
-    find_in_root "$MISE_TOOL_INSTALL_PATH"
-    return $?
-  fi
-
-  if command -v mise >/dev/null 2>&1; then
-    candidate_root=$(mise where npm:@earendil-works/pi-coding-agent 2>/dev/null || true)
-    if [ -n "$candidate_root" ] && find_in_root "$candidate_root"; then
-      return 0
-    fi
-  fi
-
-  if ! command -v pi >/dev/null 2>&1; then
-    return 1
-  fi
-  pi_bin=$(command -v pi)
-  if command -v realpath >/dev/null 2>&1; then
-    resolved_pi_bin=$(realpath "$pi_bin" 2>/dev/null || printf '%s' "$pi_bin")
-  elif resolved_pi_bin=$(readlink -f "$pi_bin" 2>/dev/null); then
-    :
-  else
-    resolved_pi_bin="$pi_bin"
-  fi
-  for candidate_root in "$(dirname "$resolved_pi_bin")" "$(cd "$(dirname "$resolved_pi_bin")/.." && pwd)" "$(cd "$(dirname "$resolved_pi_bin")/../.." && pwd)"; do
-    if find_in_root "$candidate_root"; then
-      return 0
-    fi
-  done
-
-  return 1
+  [ -n "${MISE_TOOL_INSTALL_PATH:-}" ] || return 1
+  find_in_root "$MISE_TOOL_INSTALL_PATH"
 }
 
 if ! source_dir=$(find_source_dir); then
@@ -75,8 +47,8 @@ if ! source_dir=$(find_source_dir); then
     printf 'Pi sub-agent extension source not found in the explicit Mise install path: %s\n' "$MISE_TOOL_INSTALL_PATH" >&2
     exit 1
   fi
-  printf 'Pi sub-agent extension source not found; skipping sync.\n' >&2
-  exit 0
+  printf 'Set MISE_TOOL_INSTALL_PATH to the reviewed global Pi installation; refusing project or PATH discovery.\n' >&2
+  exit 1
 fi
 
 # Reject incomplete sources before removing the installed extension.

@@ -101,7 +101,7 @@ fi
 
 if command -v mise >/dev/null 2>&1; then
   alias m='mise'
-  alias mup='mise up'
+  alias mup='mise run tools:update'
   alias ghlp='mise run gh:auth:login:personal'
   sar() { eval "$(mise run --silent ssh:agent:restart)"; }
 fi
