@@ -119,7 +119,7 @@ for work in true false; do
   refuse "$base_output" proton: 'retired integration stays removed'
   refuse "$base_output" pi:addy: 'retired integration stays removed'
   check_toml "$base_output" '[.hooks.postinstall[].task] | map(select(. == "pi:shared-skills:install")) | length == 1' 'postinstall reconciles shared skills'
-  check_toml "$base_output" '[.hooks.postinstall[].task] | map(select(. == "pi:subagent:sync")) | length == 0' 'subagent sync stays explicit'
+  check_toml "$base_output" '[.hooks.postinstall[].task] | map(select(. == "pi:subagent:sync")) | length == 0' 'global postinstall does not sync subagent'
   check_toml "$base_output" "([.hooks.postinstall[].task] | map(select(. == \"we:skills:update\")) | length == 1) == $work" 'work-only we postinstall follows the work profile'
   check_toml "$base_output" "(.tasks | has(\"we:skills:update\")) == $work" 'work-only we task follows the work profile'
   if [[ "$work" == true ]]; then

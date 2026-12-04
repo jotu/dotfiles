@@ -86,7 +86,7 @@ test("rendered profiles pin Pi only where Mise owns it", () => {
       const parsed = JSON.parse(execFileSync("chezmoi", ["--config", "/dev/null", "--config-format", "toml", "execute-template", "--with-stdin", "{{ .chezmoi.stdin | fromToml | toJson }}"], { input: toml, encoding: "utf8" }));
       const pi = parsed.tools[`npm:${packageName}`];
       assert.match(pi.version, /^\d+\.\d+\.\d+$/);
-      assert.equal(pi.postinstall, undefined);
+      assert.equal(pi.postinstall, 'bash "$HOME/.config/mise/scripts/install-pi-subagent"');
     }
   }
 });

@@ -7,7 +7,7 @@ OBSIDIAN_ATOMIC_NOTES_DIR = "1 - Notes"
 OBSIDIAN_ATOMIC_NOTE_TEMPLATE = "5 - Templates/Atomic Note.md"
 
 [hooks]
-# Reconcile pinned shared skills after tool installs; subagent sync stays explicit.
+# Reconcile pinned shared skills after tool installs.
 postinstall = [
   { task = "gh:dash:install" },
   { task = "gh:enhance:install" },
@@ -107,6 +107,7 @@ lazygit = "latest"
 
 [tools."npm:@earendil-works/pi-coding-agent"]
 version = "<semver>"
+postinstall = 'bash "$HOME/.config/mise/scripts/install-pi-subagent"'
 
 [settings]
 npm.package_manager = "npm"

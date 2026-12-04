@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Explicitly sync Pi's bundled sub-agent extension (mise run pi:subagent:sync).
+# Sync Pi's bundled sub-agent extension on Pi install or via pi:subagent:sync.
 # Refuses to overwrite local edits and keeps a backup outside Pi's discovery path.
 set -euo pipefail
 
