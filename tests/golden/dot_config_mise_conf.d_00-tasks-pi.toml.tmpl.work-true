@@ -1,5 +1,5 @@
 [tasks."tools:update"]
-description = "Upgrade tools and refresh shared skills and Pi subagent"
+description = "Upgrade tools and refresh shared skills and Pi resources"
 run = '''
   set -e
   mise up
@@ -7,6 +7,17 @@ run = '''
   mise run pi:socratic-tutor:refresh
   mise run we:skills:update
   mise run pi:subagent:sync
+  mise run pi:smart-zone:update
+'''
+
+[tasks."pi:smart-zone:update"]
+description = "Reconcile the configured Smart Zone release without updating project packages"
+run = '''
+  set -e
+  tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/pi-smart-zone.XXXXXX")
+  trap 'rmdir "$tmp_dir"' EXIT
+  cd "$tmp_dir"
+  pi update git:github.com/jotu/pi-smart-zone
 '''
 
 [tasks."pi:subagent:sync"]
