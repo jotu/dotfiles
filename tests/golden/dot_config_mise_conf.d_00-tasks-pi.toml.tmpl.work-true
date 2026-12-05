@@ -14,10 +14,32 @@ run = '''
 description = "Reconcile the configured Smart Zone release without updating project packages"
 run = '''
   set -e
+  if [ -n "${PI_CODING_AGENT_DIR:-}" ]; then
+    echo "Smart Zone update requires the default Pi agent directory; unset PI_CODING_AGENT_DIR." >&2
+    exit 1
+  fi
+  case "${PI_OFFLINE:-}" in
+    1|[Tt][Rr][Uu][Ee]|[Yy][Ee][Ss])
+      echo "Skipping Smart Zone update and migration while Pi is offline."
+      exit 0 ;;
+  esac
   tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/pi-smart-zone.XXXXXX")
   trap 'rmdir "$tmp_dir"' EXIT
   cd "$tmp_dir"
   pi update git:github.com/jotu/pi-smart-zone
+  legacy="$HOME/.pi/agent/extensions/smart-zone.ts"
+  if [ -e "$legacy" ] || [ -L "$legacy" ]; then
+    if [ ! -f "$legacy" ] && [ ! -L "$legacy" ]; then
+      echo "Cannot migrate Smart Zone: the old extension path is not a file or symlink." >&2
+      exit 1
+    fi
+    umask 077
+    backup_root="$HOME/.pi/agent/backups/smart-zone"
+    mkdir -p "$backup_root"
+    backup_dir=$(mktemp -d "$backup_root/legacy.XXXXXX")
+    mv "$legacy" "$backup_dir/smart-zone.ts"
+    echo "Backed up the old Smart Zone extension to $backup_dir/smart-zone.ts."
+  fi
 '''
 
 [tasks."pi:subagent:sync"]

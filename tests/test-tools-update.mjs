@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,6 +72,48 @@ for (const work of [false, true]) {
         assert.ok(cwd.startsWith(`${dir}/`), "use an isolated temporary directory");
         assert.ok(!readdirSync(dir).includes(cwd.slice(dir.length + 1)), "temporary directory must be removed");
       }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test(`smart-zone migration preserves the old extension and handles failures (${work ? "work" : "personal"})`, () => {
+    const task = renderedTask(work, "pi:smart-zone:update");
+    const dir = mkdtempSync(join(tmpdir(), "smart-zone-migration-test-"));
+    try {
+      const extensions = join(dir, ".pi/agent/extensions");
+      const legacy = join(extensions, "smart-zone.ts");
+      const backups = join(dir, ".pi/agent/backups/smart-zone");
+      mkdirSync(extensions, { recursive: true });
+      writeFileSync(join(extensions, "other.ts"), "unrelated");
+      writeFileSync(join(dir, "pi"), '#!/bin/sh\nexit "${FAKE_STATUS:-0}"\n', { mode: 0o755 });
+      const run = (options = {}) => spawnSync("bash", ["-e", "-c", task.run], {
+        cwd: dir, env: { ...process.env, HOME: dir, TMPDIR: dir, PATH: `${dir}:${process.env.PATH}`, PI_OFFLINE: "", PI_CODING_AGENT_DIR: "", ...options }, encoding: "utf8"
+      });
+      writeFileSync(legacy, "custom local changes");
+      assert.equal(run({ FAKE_STATUS: "7" }).status, 7);
+      assert.equal(readFileSync(legacy, "utf8"), "custom local changes", "failed update must leave old extension intact");
+      assert.equal(run({ PI_OFFLINE: "TrUe" }).status, 0);
+      assert.equal(readFileSync(legacy, "utf8"), "custom local changes", "offline update must not migrate");
+      assert.notEqual(run({ PI_CODING_AGENT_DIR: join(dir, "alternate") }).status, 0);
+      assert.equal(readFileSync(legacy, "utf8"), "custom local changes", "alternate Pi directory must not migrate the default extension");
+      assert.equal(run().status, 0);
+      assert.equal(existsSync(legacy), false);
+      let entries = readdirSync(backups);
+      assert.equal(entries.length, 1);
+      assert.equal(readFileSync(join(backups, entries[0], "smart-zone.ts"), "utf8"), "custom local changes");
+      assert.equal(readFileSync(join(extensions, "other.ts"), "utf8"), "unrelated");
+      assert.equal(run().status, 0);
+      assert.equal(readdirSync(backups).length, 1, "repeat runs do not create extra backups");
+      symlinkSync("missing-target", legacy);
+      assert.equal(run().status, 0);
+      entries = readdirSync(backups);
+      assert.equal(entries.length, 2);
+      const link = entries.map((entry) => join(backups, entry, "smart-zone.ts")).find((path) => lstatSync(path).isSymbolicLink());
+      assert.equal(readlinkSync(link), "missing-target", "preserve symlinks, including dangling links");
+      mkdirSync(legacy);
+      assert.notEqual(run().status, 0, "unexpected directory must not be moved");
+      assert.ok(lstatSync(legacy).isDirectory());
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
