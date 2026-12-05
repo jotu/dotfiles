@@ -188,4 +188,12 @@ check_json "$work_merged_output" "$package_check" 'managed release replaces old 
 modify true "$(<"$work_merged_output")" >"$tmp_dir/settings-remerged.json"
 check_json "$tmp_dir/settings-remerged.json" "$package_check" 'package merge is idempotent'
 
+# Preserve unrelated sources exactly, including their resource filters and order.
+other_packages='[{"source":"git:github.com/other/pi-smart-zone@v2","extensions":[],"skills":["+skills/example"]},"git:github.com/jotu/pi-smart-zone-other@v1","npm:pi-smart-zone@1.0.0","/local/pi-smart-zone"]'
+package_fixture=$(jq -cn --argjson other "$other_packages" '{packages: ($other + [{source: "git:github.com/jotu/pi-smart-zone@v0.1.1", extensions: []}])}')
+for work in true false; do
+  modify "$work" "$package_fixture" >"$tmp_dir/scoped-packages.json"
+  jq -e --argjson other "$other_packages" '(.packages[0] == "git:github.com/jotu/pi-smart-zone@v0.1.2") and (.packages[1:] == $other)' "$tmp_dir/scoped-packages.json" >/dev/null || fail 'smart-zone migration must preserve unrelated package entries'
+done
+
 printf 'macOS platform templates rendered and validated.\n'
