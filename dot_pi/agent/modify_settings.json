@@ -12,16 +12,16 @@ so `chezmoi apply` stops reporting drift after every Pi upgrade.
 {{- end -}}
 {{- $merged := merge $managed $current -}}
 {{- /*
-Retired packages: the merge keeps the current package list, so drop sources that
-earlier versions managed and that should no longer load. Other packages stay
-(a denylist, not an allowlist); entries match the bare name or `name@version`.
+Keep unrelated current packages, drop retired packages and replace existing
+smart-zone Git sources with the managed release. Pi identifies Git packages by
+repository, so retaining another ref or resource filter can cause a duplicate.
 */ -}}
 {{- $retired := list "npm:pi-mcp-adapter" "npm:pi-copilot-usage" "npm:pi-chatgpt-limit" -}}
-{{- $kept := list -}}
-{{- range $pkg := ($merged.packages | default list) -}}
+{{- $kept := $managed.packages -}}
+{{- range $pkg := (get $current "packages" | default list) -}}
 {{-   $source := $pkg -}}
 {{-   if kindIs "map" $pkg }}{{ $source = get $pkg "source" | default "" }}{{ end -}}
-{{-   $drop := false -}}
+{{-   $drop := regexMatch `^(git:github\.com/jotu/pi-smart-zone|https://github\.com/jotu/pi-smart-zone)(\.git)?(@[^ ]+)?$` $source -}}
 {{-   range $prefix := $retired -}}
 {{-     if or (eq $source $prefix) (hasPrefix (printf "%s@" $prefix) $source) }}{{ $drop = true }}{{ end -}}
 {{-   end -}}

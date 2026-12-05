@@ -1,5 +1,7 @@
 {
-  "packages": [],
+  "packages": [
+    "git:github.com/jotu/pi-smart-zone@v0.1.2"
+  ],
   "extensions": [
     "-builtin:mcp"
   ],

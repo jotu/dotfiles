@@ -87,9 +87,10 @@ assert.ok(!workSettings.skills.includes(`-${sharedHome}/.pi/agent/skills/pr`),
   "work profile must preserve its own Pi PR skill");
 assert.deepEqual(expected.filter((entry) => !entry.endsWith("/pr") && !workSettings.skills.includes(entry)), [],
   "work profile must exclude other shared Matt skills");
-const packageSources = (settings) => settings.packages?.map(({ source }) => source);
-assert.deepEqual(packageSources(sharedSettings), [], "personal Pi package allowlist");
-assert.deepEqual(packageSources(workSettings), [], "work Pi package allowlist");
+const packageSources = (settings) => settings.packages?.map((pkg) => typeof pkg === "string" ? pkg : pkg.source);
+const managedPackages = ["git:github.com/jotu/pi-smart-zone@v0.1.2"];
+assert.deepEqual(packageSources(sharedSettings), managedPackages, "personal Pi managed packages");
+assert.deepEqual(packageSources(workSettings), managedPackages, "work Pi managed packages");
 const freshSettings = renderSettings(path.join(tmpDir, "fresh-home"));
 assert.deepEqual(freshSettings.skills, [], "fresh installs must keep native Pi skills discoverable");
 EOF_NODE

@@ -131,9 +131,9 @@ for work in true false; do
     WE_TEST_OUTPUT="$tmp_dir/we-args" PATH="$tmp_dir/bin:/usr/bin:/bin" bash "$tmp_dir/we-task"
     [[ "$(<"$tmp_dir/we-args")" == 'skills update' ]] || fail 'we receives skills update'
   fi
-  # Managed Pi packages and built-in MCP stay off for both profiles.
+  # Smart zone is pinned and built-in MCP stays off for both profiles.
   golden "$work" .chezmoitemplates/pi-settings.json.tmpl json-host
-  check_json "$rendered" '(.packages | length) == 0' 'no managed Pi packages'
+  check_json "$rendered" '(.packages | length == 1) and (.packages[0] == "git:github.com/jotu/pi-smart-zone@v0.1.2")' 'managed smart-zone release pin'
   check_json "$rendered" '(.extensions | length == 1) and (.extensions[0] == "-builtin:mcp")' 'built-in MCP disabled'
 done
 
@@ -178,10 +178,14 @@ check_json "$merged_output" '.defaultProjectTrust == "ask"' 'managed keys must w
 check_json "$merged_output" '.compaction.enabled == true' 'managed nested keys must win'
 check_json "$fresh_output" 'has("lastChangelogVersion") | not' 'fresh installs contain only managed keys'
 check_json "$fresh_output" '.defaultProvider == "github-copilot"' 'fresh default provider'
+check_json "$fresh_output" '(.packages | length == 1) and (.packages[0] == "git:github.com/jotu/pi-smart-zone@v0.1.2")' 'fresh install has one pinned smart-zone package'
 work_merged_output="$tmp_dir/settings-work-merged.json"
-modify true '{"lastChangelogVersion":"9.9.9","packages":[{"source":"npm:pi-chatgpt-limit@0.3.1"},{"source":"npm:pi-mcp-adapter@7.0.1"},"npm:pi-mcp-adapter",{"source":"npm:kept@1"},"git:keep"]}' >"$work_merged_output"
+modify true '{"lastChangelogVersion":"9.9.9","packages":[{"source":"npm:pi-chatgpt-limit@0.3.1"},{"source":"npm:pi-mcp-adapter@7.0.1"},"npm:pi-mcp-adapter",{"source":"npm:kept@1"},"git:keep","git:github.com/jotu/pi-smart-zone@v0.1.1",{"source":"https://github.com/jotu/pi-smart-zone.git@v0.1.2","extensions":[]},"git:github.com/jotu/pi-smart-zone-other"]}' >"$work_merged_output"
 validate_json "$work_merged_output"
 check_json "$work_merged_output" '.lastChangelogVersion == "9.9.9"' 'work Pi-owned keys must survive'
-check_json "$work_merged_output" '((.packages | length) == 2) and (.packages[0].source == "npm:kept@1") and (.packages[1] == "git:keep")' 'retired packages removed, others kept on merge'
+package_check='(.packages | length == 4) and (.packages[0] == "git:github.com/jotu/pi-smart-zone@v0.1.2") and (.packages[1].source == "npm:kept@1") and (.packages[2] == "git:keep") and (.packages[3] == "git:github.com/jotu/pi-smart-zone-other")'
+check_json "$work_merged_output" "$package_check" 'managed release replaces old sources; unrelated packages survive'
+modify true "$(<"$work_merged_output")" >"$tmp_dir/settings-remerged.json"
+check_json "$tmp_dir/settings-remerged.json" "$package_check" 'package merge is idempotent'
 
 printf 'macOS platform templates rendered and validated.\n'

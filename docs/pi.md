@@ -26,12 +26,12 @@ Managed extensions live in `dot_pi/agent/extensions/`. Prefer Node.js built-ins 
 | --- | --- |
 | `safety-gate.ts` | Asks before risky commands and blocks credential access. See [Safety model](#safety-model). |
 | `untrusted-tool-results.ts` | Wraps every tool result as untrusted data. See [Safety model](#safety-model). |
-| `smart-zone.ts` | Shows estimated context usage and a `/compact` or `/new` nudge. |
 | `worktrunk.ts` | Shows 🤖 while an agent runs and 💬 once it settles; keeps Pi running if `wt` fails. |
 | `questionnaire.ts` | Asks the user structured clarifying questions. |
 | `obsidian-learning.ts` | Provides `/learn [focus]`. See [Learning capture](#learning-capture). |
 
-- **Smart zone.** For windows of at least 200,000 tokens it labels usage below 125,000 `SMART ZONE`, up to 150,000 `FOCUS DRIFT`, and above that `REFOCUS`. For smaller windows it suggests `/compact` or `/new` from 50% usage. The thresholds act as heuristics ([Smart zone](https://www.aihero.dev/ai-coding-dictionary/smart-zone)), and the widget never compacts automatically.
+- **Smart zone.** Managed settings pin the [Pi Smart Zone](https://github.com/jotu/pi-smart-zone) package to Git release `v0.1.2`. Its widget shows estimated context usage and suggests `/compact` or `/new`; it never compacts automatically. Review the release source before changing the pin. Pi installs the configured package at startup and retries if installation fails.
+- **Migration from the managed extension.** Removing the source file from this repository does not remove an existing `~/.pi/agent/extensions/smart-zone.ts`. Before enabling the package, review that file for local edits and remove it manually after preserving any changes. Review and apply only the intended settings target, then restart Pi or run `/reload`. Do not leave both copies enabled.
 - **Worktrunk.** Chezmoi owns `~/.pi/agent/extensions/worktrunk.ts`, which matches the reviewed source for the pinned Worktrunk release. Do not run `wt config plugins pi install`: it manages the same path and could replace the pinned source. Update the file only after reviewing a versioned Worktrunk release.
 - **Quota extensions.** The managed settings no longer load `pi-copilot-usage` or `pi-chatgpt-limit`. They read provider credentials and made recurring remote requests, and hiding their footer value did not stop that. Removing a package from settings does not delete cached files or separately configured copies.
 
@@ -50,13 +50,13 @@ Chezmoi installs Pi's bundled `subagent` extension if none exists, and never rep
 
 Pi's built-in MCP is off: the managed settings contain `"extensions": ["-builtin:mcp"]`, so no servers connect and no `mcp__*` tools load. Prefer CLIs (`gh`, `aws`, `kubectl`) with skills. To restore MCP, remove that entry, review `~/.pi/agent/mcp.json`, and restore the integration tests from Git history.
 
-The package list works as a denylist. On apply, Chezmoi removes `npm:pi-mcp-adapter` and the retired quota packages from `~/.pi/agent/settings.json` and keeps any packages you install.
+On apply, Chezmoi pins Smart Zone, replaces existing Git declarations for that repository, removes `npm:pi-mcp-adapter` and the retired quota packages, and keeps unrelated packages in `~/.pi/agent/settings.json`.
 
 ## Skills
 
 Pi discovers `~/.pi/agent/skills` and the shared `~/.agents/skills` catalog, which other agents also read. Keep upstream copies in the shared catalog and reserve `dot_pi/agent/skills` for Pi-specific skills and adaptations. The managed settings prefer the shared copy of each selected Matt skill. In the work profile, a Pi-local `pr` skill takes precedence over a shared one. Exclusions change discovery only and delete nothing. After adding or removing a shared skill, apply the settings and restart Pi.
 
-- **Matt skills.** An explicit allowlist from the stable `skills/engineering` and `skills/productivity` directories, pinned to a commit. The personal profile adds `pr`; work setups bring their own.
+- **Matt skills.** An explicit allowlist from the stable `skills/engineering` and `skills/productivity` directories, pinned to a commit. The personal profile adds `pr`; work setups supply their own copy.
 - **Socratic tutor.** The Jane Street skill, pinned to its own commit.
 - **Fresh machines.** After applying the Mise configuration and installing tools, run `mise run pi:shared-skills:install` to install missing shared skills, or run `mup`. Tool installation alone does not install these skills.
 - **Updates.** Review upstream changes before advancing a pin. `mup` installs missing shared skills and refreshes verified skills from the pinned commits, even when no tools were upgraded. A refresh can overwrite local edits; the managers skip names whose source they cannot verify. The work profile also runs `we skills update` when `we` is available.
@@ -97,7 +97,7 @@ PI_TOOL_RESULTS_TEST_SDK=<approved-package-directory> mise run test:pi:untrusted
 
 ## Learning capture
 
-`/learn [focus]` extracts one self-contained concept from the current investigation and creates it through the Obsidian CLI, without overwriting existing notes. Chezmoi sets only non-sensitive values (vault name `base`, folder `1 - Notes`, template `5 - Templates/Atomic Note.md`), never a vault path or note content. `OBSIDIAN_VAULT` selects the vault by name, `OBSIDIAN_VAULT_PATH` optionally verifies its path, and `OBSIDIAN_ATOMIC_NOTES_DIR` selects a directory relative to the vault.
+`/learn [focus]` extracts one self-contained concept from the current investigation and creates it through the Obsidian CLI, without overwriting existing notes. Chezmoi sets non-sensitive values (vault name `base`, folder `1 - Notes`, template `5 - Templates/Atomic Note.md`), never a vault path or note content. `OBSIDIAN_VAULT` selects the vault by name, `OBSIDIAN_VAULT_PATH` optionally verifies its path, and `OBSIDIAN_ATOMIC_NOTES_DIR` selects a directory relative to the vault.
 
 Permission to create the note ends when the request settles, on session tree changes or shutdown, and on other input the input handler sees. Slash commands can bypass that handler. Retry a read error within the same request. If creation stops or fails, inspect the vault before retrying. Note content travels in a command-line argument that other local processes can see, and template substitution can alter literal placeholder text, so check the saved note.
 
