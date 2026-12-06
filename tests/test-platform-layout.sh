@@ -129,12 +129,12 @@ contains dot_config/mise/scripts/executable_install-pi-subagent 'refusing projec
 for skill in grill-me grill-with-docs grilling; do
   not_contains .chezmoiremove ".pi/agent/skills/$skill"
 done
-contains dot_pi/agent/AGENTS.md '/skill:grill-with-docs'
-contains dot_pi/agent/AGENTS.md 'Preserve focused commits on the branch'
+contains dot_pi/agent/AGENTS.md 'Skills with `disable-model-invocation: true` require the user'
+contains dot_pi/agent/AGENTS.md 'After successful verification and review, create one focused atomic Conventional Commit'
 contains dot_pi/agent/AGENTS.md 'direct integration into unprotected `main`'
 contains docs/pi.md 'mise run pi:matt:skills:update'
 not_contains docs/pi.md 'mise run pi:worktrunk:install'
-contains docs/pi.md 'This setup uses standard Pi only.'
+contains docs/pi.md 'Pi runs with your permissions and provides no isolation.'
 contains docs/platform-ownership.md 'mise also trusts the same config path in that repository'
 contains dot_config/mise/scripts/executable_manage-matt-pi-skills.tmpl 'skills/engineering and skills/productivity'
 contains dot_pi/agent/agents/scout.md 'name: scout'
@@ -163,7 +163,7 @@ contains dot_pi/agent/prompts/review.md.tmpl '/skill:go-code-review'
 contains dot_pi/agent/AGENTS.md '/skill:go-code-review'
 contains dot_pi/agent/skills/go-code-review/SKILL.md 'name: go-code-review'
 contains dot_pi/agent/skills/go-code-review/SKILL.md 'Standards and Spec'
-contains dot_pi/agent/AGENTS.md 'Default to the Matt workflow'
+contains dot_pi/agent/AGENTS.md 'Choose one primary skill per phase'
 for skill in api-and-interface-design frontend-ui-engineering observability-and-instrumentation security-and-hardening browser-testing-with-devtools ci-cd-and-automation code-simplification deprecation-and-migration documentation-and-adrs doubt-driven-development performance-optimization shipping-and-launch source-driven-development; do
   not_contains dot_pi/agent/skills/using-agent-skills/SKILL.md "$skill"
 done
