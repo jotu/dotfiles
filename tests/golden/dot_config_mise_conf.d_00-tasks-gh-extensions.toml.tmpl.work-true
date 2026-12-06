@@ -10,11 +10,11 @@ run = '''
   fi
 
   installed_version=$(NO_COLOR=1 gh extension list 2>/dev/null | awk '$1 == "gh" && $2 == "dash" && $3 == "dlvhdr/gh-dash" { print $4; exit }')
-  if [ "$installed_version" = "v4.26.3" ]; then
+  if [ "$installed_version" = "v4.27.0" ]; then
     exit 0
   fi
 
-  if ! gh extension install dlvhdr/gh-dash --pin v4.26.3 --force; then
+  if ! gh extension install dlvhdr/gh-dash --pin v4.27.0 --force; then
     echo "WARNING: gh-dash was not installed; log in to the active gh profile and run mise run ghdi" >&2
   fi
 '''

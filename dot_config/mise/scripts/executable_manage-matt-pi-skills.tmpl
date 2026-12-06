@@ -7,7 +7,7 @@ set -euo pipefail
 # Advance this immutable upstream ref only after reviewing its skill changes.
 matt_skills_ref='bbadaa631c37af594e5a05c9cefacd9956136b18'
 source_repo="https://github.com/mattpocock/skills/tree/$matt_skills_ref"
-skills_cli=(npx --yes skills@1.9.1)
+skills_cli=(npx --yes skills@1.10.1)
 skills_dir="$HOME/.agents/skills"
 managed_matt_skills=''
 
