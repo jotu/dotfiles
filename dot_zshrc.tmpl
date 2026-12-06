@@ -8,13 +8,14 @@ HISTFILE=/dev/null
 SAVEHIST=
 
 if [ -d "$BREW_HOME/share/zsh-completions" ]; then
-  FPATH="$BREW_HOME/share/zsh-completions:$FPATH"
+  fpath=("$BREW_HOME/share/zsh-completions" "${(@)fpath:#$BREW_HOME/share/zsh-completions}")
 fi
 
 export GPG_TTY=$(tty)
 # export GPG_TTY=$TTY # redundant; GPG_TTY=$(tty) already set
-export PATH="$BREW_HOME/bin:$PATH"
-export PATH="$HOME/.local/bin:$HOME/bin:$PATH"
+path=("$BREW_HOME/bin" "${(@)path:#$BREW_HOME/bin}")
+path=("$HOME/bin" "${(@)path:#$HOME/bin}")
+path=("$HOME/.local/bin" "${(@)path:#$HOME/.local/bin}")
 
 if command -v brew >/dev/null; then
   eval "$(brew shellenv)"
@@ -43,9 +44,9 @@ if (( $+commands[thefuck] )); then
 fi
 
 # The following lines have been added by Docker Desktop to enable Docker CLI completions.
-fpath=($HOME/.docker/completions $fpath)
+fpath=("$HOME/.docker/completions" "${(@)fpath:#$HOME/.docker/completions}")
 if [[ -d "$HOME/.config/zsh/completions" ]]; then
-  fpath=("$HOME/.config/zsh/completions" $fpath)
+  fpath=("$HOME/.config/zsh/completions" "${(@)fpath:#$HOME/.config/zsh/completions}")
 fi
 autoload -Uz compinit compaudit
 # Trust the checked fpath and reuse the dump; remove ~/.zcompdump after changing completion paths.
@@ -72,3 +73,9 @@ fi
 if [ -r "$BREW_HOME/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]; then
   source "$BREW_HOME/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 fi
+
+# Reload the applied configuration in this shell, not a child process.
+shell-refresh() {
+  source "${ZDOTDIR:-$HOME}/.zshenv" || return
+  source "${ZDOTDIR:-$HOME}/.zshrc"
+}

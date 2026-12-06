@@ -36,6 +36,12 @@ Aliases for optional tools are defined only when the command is installed. Mise 
 
 `sar` and `avr` are shell functions because SSH-agent and AWS Vault environment changes must persist in the current shell.
 
+### Refresh an existing Zsh
+
+After applying shell configuration, run `shell-refresh` in each Zsh pane. It sources `.zshenv` and `.zshrc` in that shell, keeping its current directory and shell-local state. Existing shells need one `source ~/.zshrc` after applying this function; new shells load it at startup. When `ZDOTDIR` names a directory, both commands use that directory instead of `~`.
+
+The refresh reruns startup code and plugins. It does not unset variables or remove aliases that disappeared from the configuration. Start a fresh shell to clear them.
+
 ## Version policy
 
 Mise resolves most tools to `latest`, and `minimum_release_age = "3d"` in `~/.config/mise/config.toml` skips releases newer than three days. The delay applies when Mise resolves a version request. Exact pins and lockfile versions skip it. Mise verifies GitHub attestations and SLSA provenance when a backend provides them. Homebrew packages under `[bootstrap.packages]` follow `latest` without a separate delay.

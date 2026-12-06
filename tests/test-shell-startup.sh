@@ -45,4 +45,27 @@ for work in true false; do
   done
   [ ! -e "$tmp/called" ] || { echo 'Shell startup consulted a credential store.' >&2; exit 1; }
 done
+# Refresh the current interactive shell after its managed files change.
+mkdir -p "$tmp/home/.config/zsh/completions" "$tmp/home/empty-brew-prefix/share/zsh-completions" "$tmp/zdotdir"
+cp "$tmp/home/.zshenv" "$tmp/home/.zshrc" "$tmp/zdotdir/"
+printf '%s\n' 'alias refresh_fixture=before' >"$tmp/home/.config/zsh/aliases.zsh"
+printf '#!/bin/sh\n[ "$*" = "activate zsh" ] || exit 1\n' >"$tmp/home/.local/bin/mise"
+env -i HOME="$tmp/home" ZDOTDIR="$tmp/zdotdir" PATH="$tmp/home/.local/bin:/usr/bin:/bin" TERM=dumb \
+  "$zsh_bin" -d -i -c '
+    custom_state=retained
+    print -r -- "export REFRESH_FIXTURE=after" >> "$ZDOTDIR/.zshenv"
+    print -r -- "alias refresh_fixture=after" > "$HOME/.config/zsh/aliases.zsh"
+    shell-refresh || exit 1
+    shell-refresh || exit 1
+    [[ $REFRESH_FIXTURE == after && $custom_state == retained ]] || exit 1
+    [[ $aliases[refresh_fixture] == after ]] || exit 1
+    [[ ${#${(M)path:#$HOME/.local/bin}} == 1 ]] || exit 1
+    [[ ${#${(M)path:#$HOME/bin}} == 1 ]] || exit 1
+    [[ ${#${(M)path:#$BREW_HOME/bin}} == 1 ]] || exit 1
+    [[ ${#${(M)fpath:#$HOME/.docker/completions}} == 1 ]] || exit 1
+    [[ ${#${(M)fpath:#$HOME/.config/zsh/completions}} == 1 ]] || exit 1
+    [[ ${#${(M)fpath:#$BREW_HOME/share/zsh-completions}} == 1 ]] || exit 1
+    rm "$ZDOTDIR/.zshenv"
+    if shell-refresh 2>/dev/null; then exit 1; fi
+  ' </dev/null
 printf 'Shell startup passed.\n'
