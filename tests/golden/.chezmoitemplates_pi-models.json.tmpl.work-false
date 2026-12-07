@@ -30,6 +30,16 @@
           "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high", "xhigh": null },
           "contextWindow": 40960,
           "maxTokens": 8192
+        },
+        {
+          "id": "Qwen4-35B-A3B-3bit-text",
+          "name": "Qwen4 35B-A3B 3-bit text (local oMLX)",
+          "reasoning": true,
+          "thinkingLevelMap": { "off": "off", "minimal": null, "low": null, "medium": null, "high": "high", "xhigh": null },
+          "compat": { "thinkingFormat": "qwen-chat-template", "supportsReasoningEffort": false },
+          "input": ["text"],
+          "contextWindow": 32768,
+          "maxTokens": 2048
         }
       ]
     }

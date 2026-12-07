@@ -1,0 +1,14 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Manage only Qwen4's memory and security settings; preserve other model settings. */ -}}
+{{- $current := dict "version" 3 "models" (dict) -}}
+{{- if and .chezmoi.stdin (ne (trim .chezmoi.stdin) "") -}}
+{{-   $current = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $models := get $current "models" | default dict -}}
+{{- $qwen := get $models "Qwen4-35B-A3B-3bit-text" | default dict -}}
+{{- $_ := set $qwen "qwen4_ple_ssd_offload" true -}}
+{{- $_ := set $qwen "trust_remote_code" false -}}
+{{- $_ := set $qwen "max_context_window" 32768 -}}
+{{- $_ := set $models "Qwen4-35B-A3B-3bit-text" $qwen -}}
+{{- $_ := set $current "models" $models -}}
+{{- $current | toPrettyJson | trimSuffix "\n" -}}

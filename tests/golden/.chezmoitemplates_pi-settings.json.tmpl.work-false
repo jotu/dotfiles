@@ -21,7 +21,8 @@
     "github-copilot/claude-sonnet-5.5",
     "omlx/qwen3.5-9b-4bit",
     "omlx/qwen3.5-4b-4bit",
-    "omlx/gpt-oss-20b-mxfp4-q4"
+    "omlx/gpt-oss-20b-mxfp4-q4",
+    "omlx/Qwen4-35B-A3B-3bit-text"
   ],
   "theme": "catppuccin-macchiato",
   "compaction": {

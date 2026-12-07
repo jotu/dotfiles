@@ -19,8 +19,11 @@ Select a model with `/model` or cycle to it with Ctrl+P. Nothing pins a local mo
 | `qwen3.5-9b-4bit` | Default download; everyday candidate | 6.0 GB | 40,960 |
 | `qwen3.5-4b-4bit` | Lightweight candidate | 3.0 GB | 40,960 |
 | `gpt-oss-20b-mxfp4-q4` | Experimental reasoning and tool-use candidate | 11.2 GB | 40,960 |
+| `Qwen4-35B-A3B-3bit-text` | Experimental text model; separate download | ~24.3 GB | 32,768 |
 
 The installer stages each download separately and keeps the previous model in a hidden backup directory after a replacement, so an update can need space for both copies. An interrupted download leaves its partial directory and restarts on retry. If a forced termination leaves an install lock, confirm that both the installer and its Hugging Face download process have exited before removing the empty `.install-lock` directory.
+
+The Qwen4 entry expects a separate download of [mlx-community/Qwen4-35B-A3B-3bit-text](https://huggingface.co/mlx-community/Qwen4-35B-A3B-3bit-text/tree/4516e87f30a760cf71d80a71b3f36fbdd866242a) into `~/.omlx/models/Qwen4-35B-A3B-3bit-text`; the model installer task does not download it. Its compatibility tokenizer avoids remote code but can differ from the reference tokenizer from Qwen. Chezmoi enables its SSD n-gram offload, disables remote code, and sets a 32,768-token context for Pi's compaction reserve. These settings do not guarantee that long conversations fit in memory.
 
 ## Memory
 
