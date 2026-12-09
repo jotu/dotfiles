@@ -22,6 +22,7 @@ repository, so retaining another ref or resource filter can cause a duplicate.
 {{-   $source := $pkg -}}
 {{-   if kindIs "map" $pkg }}{{ $source = get $pkg "source" | default "" }}{{ end -}}
 {{-   $drop := regexMatch `^(git:github\.com/jotu/pi-smart-zone|https://github\.com/jotu/pi-smart-zone)(\.git)?(@[^ ]+)?$` $source -}}
+{{-   if regexMatch `^npm:@wileai/pi-codex-connector(@[^ ]+)?$` $source }}{{ $drop = true }}{{ end -}}
 {{-   range $prefix := $retired -}}
 {{-     if or (eq $source $prefix) (hasPrefix (printf "%s@" $prefix) $source) }}{{ $drop = true }}{{ end -}}
 {{-   end -}}

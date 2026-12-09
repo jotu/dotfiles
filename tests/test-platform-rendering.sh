@@ -133,7 +133,8 @@ for work in true false; do
   fi
   # Smart zone is pinned and built-in MCP stays off for both profiles.
   golden "$work" .chezmoitemplates/pi-settings.json.tmpl json-host
-  check_json "$rendered" '(.packages | length == 1) and (.packages[0] == "git:github.com/jotu/pi-smart-zone@v0.1.2")' 'managed smart-zone release pin'
+  check_json "$rendered" '(.packages[0] == "git:github.com/jotu/pi-smart-zone@v0.1.2")' 'managed smart-zone release pin'
+  check_json "$rendered" "([.packages[] | select(. == \"npm:@wileai/pi-codex-connector@0.3.1\")] | length) == $([[ $work == true ]] && echo 1 || echo 0)" 'codex connector follows work profile'
   check_json "$rendered" '(.extensions | length == 1) and (.extensions[0] == "-builtin:mcp")' 'built-in MCP disabled'
 done
 
@@ -183,17 +184,23 @@ work_merged_output="$tmp_dir/settings-work-merged.json"
 modify true '{"lastChangelogVersion":"9.9.9","packages":[{"source":"npm:pi-chatgpt-limit@0.3.1"},{"source":"npm:pi-mcp-adapter@7.0.1"},"npm:pi-mcp-adapter",{"source":"npm:kept@1"},"git:keep","git:github.com/jotu/pi-smart-zone@v0.1.1",{"source":"https://github.com/jotu/pi-smart-zone.git@v0.1.2","extensions":[]},"git:github.com/jotu/pi-smart-zone-other"]}' >"$work_merged_output"
 validate_json "$work_merged_output"
 check_json "$work_merged_output" '.lastChangelogVersion == "9.9.9"' 'work Pi-owned keys must survive'
-package_check='(.packages | length == 4) and (.packages[0] == "git:github.com/jotu/pi-smart-zone@v0.1.2") and (.packages[1].source == "npm:kept@1") and (.packages[2] == "git:keep") and (.packages[3] == "git:github.com/jotu/pi-smart-zone-other")'
+package_check='(.packages | length == 5) and (.packages[0] == "git:github.com/jotu/pi-smart-zone@v0.1.2") and (.packages[1] == "npm:@wileai/pi-codex-connector@0.3.1") and (.packages[2].source == "npm:kept@1") and (.packages[3] == "git:keep") and (.packages[4] == "git:github.com/jotu/pi-smart-zone-other")'
 check_json "$work_merged_output" "$package_check" 'managed release replaces old sources; unrelated packages survive'
 modify true "$(<"$work_merged_output")" >"$tmp_dir/settings-remerged.json"
 check_json "$tmp_dir/settings-remerged.json" "$package_check" 'package merge is idempotent'
+
+# Work-only connector is replaced by the pin and removed when work is disabled.
+for work in true false; do
+  modify "$work" '{"packages":[{"source":"npm:@wileai/pi-codex-connector@0.1.0","extensions":[]}]}' >"$tmp_dir/connector-merge.json"
+  jq -e --argjson work "$work" '([.packages[] | select((if type == "object" then .source else . end) | startswith("npm:@wileai/pi-codex-connector"))] | length) == (if $work then 1 else 0 end)' "$tmp_dir/connector-merge.json" >/dev/null || fail 'connector migration follows work profile'
+done
 
 # Preserve unrelated sources exactly, including their resource filters and order.
 other_packages='[{"source":"git:github.com/other/pi-smart-zone@v2","extensions":[],"skills":["+skills/example"]},"git:github.com/jotu/pi-smart-zone-other@v1","npm:pi-smart-zone@1.0.0","/local/pi-smart-zone"]'
 package_fixture=$(jq -cn --argjson other "$other_packages" '{packages: ($other + [{source: "git:github.com/jotu/pi-smart-zone@v0.1.1", extensions: []}])}')
 for work in true false; do
   modify "$work" "$package_fixture" >"$tmp_dir/scoped-packages.json"
-  jq -e --argjson other "$other_packages" '(.packages[0] == "git:github.com/jotu/pi-smart-zone@v0.1.2") and (.packages[1:] == $other)' "$tmp_dir/scoped-packages.json" >/dev/null || fail 'smart-zone migration must preserve unrelated package entries'
+  jq -e --argjson other "$other_packages" --argjson work "$work" '(.packages[0] == "git:github.com/jotu/pi-smart-zone@v0.1.2") and (.packages[(if $work then 2 else 1 end):] == $other)' "$tmp_dir/scoped-packages.json" >/dev/null || fail 'smart-zone migration must preserve unrelated package entries'
 done
 
 printf 'macOS platform templates rendered and validated.\n'

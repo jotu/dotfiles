@@ -90,7 +90,7 @@ assert.deepEqual(expected.filter((entry) => !entry.endsWith("/pr") && !workSetti
 const packageSources = (settings) => settings.packages?.map((pkg) => typeof pkg === "string" ? pkg : pkg.source);
 const managedPackages = ["git:github.com/jotu/pi-smart-zone@v0.1.2"];
 assert.deepEqual(packageSources(sharedSettings), managedPackages, "personal Pi managed packages");
-assert.deepEqual(packageSources(workSettings), managedPackages, "work Pi managed packages");
+assert.deepEqual(packageSources(workSettings), [...managedPackages, "npm:@wileai/pi-codex-connector@0.3.1"], "work Pi managed packages");
 const freshSettings = renderSettings(path.join(tmpDir, "fresh-home"));
 assert.deepEqual(freshSettings.skills, [], "fresh installs must keep native Pi skills discoverable");
 EOF_NODE

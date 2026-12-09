@@ -1,6 +1,7 @@
 {
   "packages": [
-    "git:github.com/jotu/pi-smart-zone@v0.1.2"
+    "git:github.com/jotu/pi-smart-zone@v0.1.2",
+    "npm:@wileai/pi-codex-connector@0.3.1"
   ],
   "extensions": [
     "-builtin:mcp"

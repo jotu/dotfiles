@@ -17,7 +17,7 @@
   {{- $skillExclusions = append $skillExclusions (printf "-%s" (joinPath .chezmoi.homeDir ".agents" "skills" "pr")) -}}
 {{- end -}}
 {
-  "packages": ["git:github.com/jotu/pi-smart-zone@v0.1.2"],
+  "packages": ["git:github.com/jotu/pi-smart-zone@v0.1.2"{{ if .work.enable }}, "npm:@wileai/pi-codex-connector@0.3.1"{{ end }}],
   "extensions": ["-builtin:mcp"],
   "npmCommand": [
 {{- if eq .chezmoi.os "darwin" }}
