@@ -52,10 +52,15 @@ Pin an exact version in `00-base.toml.tmpl` when a tool holds credentials or run
 | --- | --- |
 | `pi-coding-agent`, `@openai/codex` | Coding agents with filesystem and network access |
 | `ByteNess/aws-vault` | Brokers AWS credentials from the Keychain |
+| `grafana/gcx` | Accesses Grafana credentials and resources on work profiles |
 | `max-sixty/worktrunk` | Reviewed together with the managed Pi extension |
 | `node`, `python`, `yarn` | Compatibility |
 
 To take an urgent security release inside the delay, run `MISE_MINIMUM_RELEASE_AGE=0 mise up <tool>`, then review the change. To pin another tool, write an exact `x.y.z` version in the `[tools]` table; the Renovate patterns for `github:` and `npm:` keys then track it.
+
+## Grafana CLI
+
+Work profiles declare `gcx` through Mise's GitHub release backend, without running Grafana's installation script. After applying the work profile, install it with `mise install github:grafana/gcx`; configure authentication separately using [Grafana's documentation](https://grafana.com/docs/grafana-cloud/ai-tools/gcx/). Grafana also documents [release signature verification](https://grafana.com/docs/grafana-cloud/ai-tools/gcx/installation/#verify-a-release); the Mise declaration does not itself configure that verification.
 
 ## Command correction
 

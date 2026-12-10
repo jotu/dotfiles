@@ -52,6 +52,8 @@ adr-tools = "latest"
 atuin = "latest"
 aws-cli = "latest"
 "github:ByteNess/aws-vault" = "<semver>"
+# Grafana CLI can access work credentials and resources; review upgrades.
+"github:grafana/gcx" = "<semver>"
 chezmoi = "latest"
 "aqua:git-lfs/git-lfs" = "latest"
 bun = "latest"
