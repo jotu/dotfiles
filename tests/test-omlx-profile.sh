@@ -41,10 +41,10 @@ for profile in 'darwin false' 'darwin true'; do
       jq -e '[.providers.omlx.models[].id] == ["qwen3.5-9b-4bit", "qwen3.5-4b-4bit", "gpt-oss-20b-mxfp4-q4", "Qwen4-35B-A3B-3bit-text"]' "$tmp_dir/models.json" >/dev/null
       jq -e '[.enabledModels[] | select(startswith("omlx/"))] == ["omlx/qwen3.5-9b-4bit", "omlx/qwen3.5-4b-4bit", "omlx/gpt-oss-20b-mxfp4-q4", "omlx/Qwen4-35B-A3B-3bit-text"]' "$tmp_dir/settings.json" >/dev/null
       jq -e '.providers.omlx.models[] | select(.id == "Qwen4-35B-A3B-3bit-text") | .input == ["text"] and .contextWindow == 32768 and .maxTokens == 2048' "$tmp_dir/models.json" >/dev/null
-      printf '%s' '{"version":1,"custom":"keep","models":{"other":{"custom":"keep"},"Qwen4-35B-A3B-3bit-text":{"custom":"keep","trust_remote_code":true}}}' |
+      printf '%s' '{"version":1,"custom":"keep","models":{"other":{"custom":"keep"},"Qwen4-35B-A3B-3bit-text":{"custom":"keep","trust_remote_code":true,"external_engine":"splash"}}}' |
         chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" --with-stdin --override-data "$data" \
           --file "$repo_root/dot_omlx/modify_private_model_settings.json" >"$tmp_dir/omlx-model-settings.json"
-      jq -e '.version == 1 and .custom == "keep" and .models.other.custom == "keep" and (.models["Qwen4-35B-A3B-3bit-text"] | .custom == "keep" and .qwen4_ple_ssd_offload == true and .trust_remote_code == false and .max_context_window == 32768)' "$tmp_dir/omlx-model-settings.json" >/dev/null
+      jq -e '.version == 1 and .custom == "keep" and .models.other.custom == "keep" and (.models["Qwen4-35B-A3B-3bit-text"] | .custom == "keep" and .qwen4_ple_ssd_offload == true and .trust_remote_code == false and .external_engine == "splash" and .max_context_window == 32768)' "$tmp_dir/omlx-model-settings.json" >/dev/null
       printf '' | chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" --with-stdin --override-data "$data" \
         --file "$repo_root/dot_omlx/modify_private_model_settings.json" >"$tmp_dir/omlx-model-settings-fresh.json"
       jq -e '.version == 3 and .models["Qwen4-35B-A3B-3bit-text"].trust_remote_code == false' "$tmp_dir/omlx-model-settings-fresh.json" >/dev/null

@@ -25,6 +25,44 @@ The installer stages each download separately and keeps the previous model in a 
 
 The Qwen4 entry expects a separate download of [mlx-community/Qwen4-35B-A3B-3bit-text](https://huggingface.co/mlx-community/Qwen4-35B-A3B-3bit-text/tree/4516e87f30a760cf71d80a71b3f36fbdd866242a) into `~/.omlx/models/Qwen4-35B-A3B-3bit-text`; the model installer task does not download it. Its compatibility tokenizer avoids remote code but can differ from the reference tokenizer from Qwen. Chezmoi enables its SSD n-gram offload, disables remote code, and sets a 32,768-token context for Pi's compaction reserve. These settings do not guarantee that long conversations fit in memory.
 
+## Optional: Splash for Qwen4
+
+[oMLX can launch Splash as an external engine](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md) for the existing Qwen4 model; Pi still connects to oMLX. This is opt-in per model. The setup below uses oMLX 0.8.6rc1, a release candidate, and Splash 1.8.0. Splash requires an M3 or later Mac and macOS 26.4 or later. Upgrade oMLX using the [targeted Homebrew procedure](bootstrap.md#omlx-and-mise); changing the task pin alone does not upgrade an existing installation.
+
+Install Splash from the [reviewed formula](https://github.com/incoai/homebrew-tap/blob/733f0c84105c232fc887143b86f7876c2544ddc7/Formula/splash.rb). This pins the tap for installation, not its future updates. Check an existing tap for local changes before moving its checkout. Homebrew owns Splash, separately from Mise.
+
+```bash
+(
+  set -eu
+  export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+  brew tap incoai/tap https://github.com/incoai/homebrew-tap
+  tap_dir="$(brew --repository incoai/tap)"
+  test -z "$(git -C "$tap_dir" status --porcelain)" || { echo 'Splash tap has local changes; stop.'; exit 1; }
+  git -C "$tap_dir" fetch origin 733f0c84105c232fc887143b86f7876c2544ddc7
+  git -C "$tap_dir" checkout --detach 733f0c84105c232fc887143b86f7876c2544ddc7
+  brew install incoai/tap/splash
+)
+```
+
+Download the [DFlash2 draft](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8) separately (about 754 MiB). Do not overwrite an existing directory:
+
+```bash
+(
+  set -eu
+  model_dir="$HOME/.omlx/models/Qwen4-35B-A3B-Dflash2"
+  test ! -e "$model_dir" || { echo 'Draft directory already exists; stop.'; exit 1; }
+  env -u HF_TOKEN -u HUGGING_FACE_HUB_TOKEN HF_HUB_DISABLE_IMPLICIT_TOKEN=1 \
+    "$(brew --prefix omlx)/libexec/bin/hf" download RadixArk/Qwen4-35B-A3B-Dflash2 \
+    --revision 162f0a55c9d0649a91eaf7d4514df15f6c5c95c8 --local-dir "$model_dir"
+)
+```
+
+Restart oMLX to discover the draft. In **Settings → Integrations → External engines**, check that oMLX finds Splash. Under the Qwen4 model's **Advanced** settings, enable **Use external engine → Splash**. Keep remote code turned off. Chezmoi preserves this choice but does not enable it on other machines. To revert, select the in-process engine in the same model settings.
+
+Splash has its own memory and SSD-cache settings; the Qwen4 PLE-offload toggle in oMLX does not configure Splash. Its persistent SSD-cache limit is per model and defaults to the oMLX SSD-cache size, which can be large. Set an appropriate limit in Integrations if needed; cached data can contain conversation-derived state. Keep the memory guard and test short requests before longer contexts. Splash may fit a shorter context than Pi's configured limit. See the [upstream memory and cache notes](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md#memory).
+
+On an M4 Mac with 24 GB, native oMLX 0.8.5 refused to load this model under the dynamic memory ceiling. With oMLX 0.8.6rc1 and Splash 1.8.0, one short text request loaded and generated at about 21 tokens per second; a separate calculator tool-call request succeeded. The first load took about 37 seconds. These are smoke tests, not quality or long-context benchmarks.
+
 ## Memory
 
 The sizes exclude runtime allocations and the KV cache, and the Pi context limit does not guarantee that the model and context fit in memory. Run one model at a time, watch memory pressure and swap, and stop if a model cannot fit. A 12 GB model once hit an approximately 6 GB dynamic ceiling and an HTTP 507 on the author's laptop. Chezmoi keeps the `aggressive` memory guard in `~/.omlx/settings.json` and patches only that key. Do not raise limits without checking available memory.
