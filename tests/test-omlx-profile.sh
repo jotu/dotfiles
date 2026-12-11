@@ -39,7 +39,7 @@ for profile in 'darwin false' 'darwin true'; do
     else
       jq -e '(.tasks | has("omlx:install")) and (.tasks."omlx:model:install".usage | contains("qwen3.5-9b-4bit"))' "$tmp_dir/base.json" >/dev/null
       jq -e '[.providers.omlx.models[].id] == ["qwen3.5-9b-4bit", "qwen3.5-4b-4bit", "gpt-oss-20b-mxfp4-q4", "Qwen4-35B-A3B-3bit-text"]' "$tmp_dir/models.json" >/dev/null
-      jq -e '[.enabledModels[] | select(startswith("omlx/"))] == ["omlx/qwen3.5-9b-4bit", "omlx/qwen3.5-4b-4bit", "omlx/gpt-oss-20b-mxfp4-q4", "omlx/Qwen4-35B-A3B-3bit-text"]' "$tmp_dir/settings.json" >/dev/null
+      jq -e '[.enabledModels[] | select(startswith("omlx/"))] | length == 0' "$tmp_dir/settings.json" >/dev/null
       jq -e '.providers.omlx.models[] | select(.id == "Qwen4-35B-A3B-3bit-text") | .input == ["text"] and .contextWindow == 32768 and .maxTokens == 2048' "$tmp_dir/models.json" >/dev/null
       printf '%s' '{"version":1,"custom":"keep","models":{"other":{"custom":"keep"},"Qwen4-35B-A3B-3bit-text":{"custom":"keep","trust_remote_code":true,"external_engine":"splash"}}}' |
         chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" --with-stdin --override-data "$data" \
@@ -52,10 +52,17 @@ for profile in 'darwin false' 'darwin true'; do
   fi
 done
 
-# Applying personal oMLX settings preserves unrelated models and restricts permissions.
+# Applying personal Pi settings removes local cycle entries but preserves other settings.
 data=$(jq -c --arg src "$repo_root" \
   '. + {chezmoi: {os: "darwin", arch: "arm64", sourceDir: $src}} | .work.enable = false' \
   "$repo_root/tests/fixtures/chezmoi-data.json")
+mkdir -p "$tmp_dir/personal/.pi/agent"
+printf '%s' '{"customKey":"keep","enabledModels":["omlx/qwen3.5-9b-4bit"]}' >"$tmp_dir/personal/.pi/agent/settings.json"
+chezmoi --config /dev/null --config-format toml --source "$repo_root" --destination "$tmp_dir/personal" \
+  --persistent-state "$tmp_dir/personal-state" --cache "$tmp_dir/personal-cache" --override-data "$data" apply "$tmp_dir/personal/.pi/agent/settings.json"
+jq -e '.customKey == "keep" and ([.enabledModels[] | select(startswith("omlx/"))] | length == 0) and (.enabledModels | index("github-copilot/gpt-6.1-terra") != null)' "$tmp_dir/personal/.pi/agent/settings.json" >/dev/null
+
+# Applying personal oMLX settings preserves unrelated models and restricts permissions.
 mkdir -p "$tmp_dir/personal/.omlx"
 printf '%s' '{"version":1,"models":{"other":{"custom":"keep"}}}' >"$tmp_dir/personal/.omlx/model_settings.json"
 chezmoi --config /dev/null --config-format toml --source "$repo_root" --destination "$tmp_dir/personal" \

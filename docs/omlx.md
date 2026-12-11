@@ -1,6 +1,6 @@
 # Local models with oMLX
 
-The macOS personal profile adds a local oMLX endpoint (`omlx` provider, `http://127.0.0.1:8000/v1`) to Pi's model cycling scope. Find install and upgrade steps in [bootstrap.md](bootstrap.md#omlx-and-mise). The work profile keeps the oMLX tasks but removes the provider from Pi and its cycling scope. Applying this configuration never deletes model files.
+The macOS personal profile registers a local oMLX endpoint (`omlx` provider, `http://127.0.0.1:8000/v1`), but leaves local models out of Pi's cycling scope by default. Registrations remain available for manual selection and existing local sessions; check the selected model before resuming a session. Find install and upgrade steps in [bootstrap.md](bootstrap.md#omlx-and-mise). The work profile keeps the oMLX tasks but removes the provider from Pi and its cycling scope. Applying this configuration never deletes model files.
 
 ## Commands
 
@@ -10,7 +10,7 @@ mise run omlx:start
 mise run omlx:restart                 # after changing models or oMLX settings
 ```
 
-Select a model with `/model` or cycle to it with Ctrl+P. Nothing pins a local model automatically. A subagent can override the selected model, including with a hosted one, so check its configuration before delegating private content.
+Select a local model with `/model`, or use `/scoped-models` to add it to the Ctrl+P cycle. Applying the managed Pi settings restores the default cycling scope. Nothing pins a local model automatically. A subagent can override the selected model, including with a hosted one, so check its configuration before delegating private content.
 
 ## Models
 
@@ -27,7 +27,7 @@ The Qwen4 entry expects a separate download of [mlx-community/Qwen4-35B-A3B-3bit
 
 ## Optional: Splash for Qwen4
 
-[oMLX can launch Splash as an external engine](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md) for the existing Qwen4 model; Pi still connects to oMLX. This is opt-in per model. The setup below uses oMLX 0.8.6rc1, a release candidate, and Splash 1.8.0. Splash requires an M3 or later Mac and macOS 26.4 or later. Upgrade oMLX using the [targeted Homebrew procedure](bootstrap.md#omlx-and-mise); changing the task pin alone does not upgrade an existing installation.
+[oMLX can launch Splash as an external engine](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md) for the existing Qwen4 model; Pi still connects to oMLX. Enable Splash per model. The setup below uses oMLX 0.8.6rc1, a release candidate, and Splash 1.8.0. Splash requires an M3 or later Mac and macOS 26.4 or later. Upgrade oMLX using the [targeted Homebrew procedure](bootstrap.md#omlx-and-mise); changing the task pin alone does not upgrade an existing installation.
 
 Install Splash from the [reviewed formula](https://github.com/incoai/homebrew-tap/blob/733f0c84105c232fc887143b86f7876c2544ddc7/Formula/splash.rb). This pins the tap for installation, not its future updates. Check an existing tap for local changes before moving its checkout. Homebrew owns Splash, separately from Mise.
 
@@ -59,9 +59,9 @@ Download the [DFlash2 draft](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflas
 
 Restart oMLX to discover the draft. In **Settings → Integrations → External engines**, check that oMLX finds Splash. Under the Qwen4 model's **Advanced** settings, enable **Use external engine → Splash**. Keep remote code turned off. Chezmoi preserves this choice but does not enable it on other machines. To revert, select the in-process engine in the same model settings.
 
-Splash has its own memory and SSD-cache settings; the Qwen4 PLE-offload toggle in oMLX does not configure Splash. Its persistent SSD-cache limit is per model and defaults to the oMLX SSD-cache size, which can be large. Set an appropriate limit in Integrations if needed; cached data can contain conversation-derived state. Keep the memory guard and test short requests before longer contexts. Splash may fit a shorter context than Pi's configured limit. See the [upstream memory and cache notes](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md#memory).
+Splash has its own memory and SSD-cache settings; the Qwen4 PLE-offload toggle in oMLX does not configure Splash. Its persistent SSD-cache limit applies per model and defaults to the oMLX SSD-cache size, which can grow large. Set an appropriate limit in Integrations if needed; cached data can contain conversation-derived state. Keep the memory guard and test short requests before longer contexts. Splash may fit a shorter context than Pi's configured limit. See the [upstream memory and cache notes](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md#memory).
 
-On an M4 Mac with 24 GB, native oMLX 0.8.5 refused to load this model under the dynamic memory ceiling. With oMLX 0.8.6rc1 and Splash 1.8.0, one short text request loaded and generated at about 21 tokens per second; a separate calculator tool-call request succeeded. The first load took about 37 seconds. These are smoke tests, not quality or long-context benchmarks.
+On an M4 Mac with 24 GB, native oMLX 0.8.5 refused to load this model under the dynamic memory ceiling. With oMLX 0.8.6rc1 and Splash 1.8.0, one short text request loaded and generated at about 21 tokens per second; a separate calculator tool-call request succeeded. The first load took about 37 seconds. These smoke tests do not establish quality or long-context performance.
 
 ## Memory
 
