@@ -1,5 +1,5 @@
 [tasks."tools:update"]
-description = "Upgrade tools and refresh shared skills and Pi resources"
+description = "Upgrade tools, refresh Pi resources and skills, and reconcile oMLX"
 run = '''
   set -e
   mise up
@@ -7,6 +7,11 @@ run = '''
   mise run pi:socratic-tutor:refresh
   mise run pi:subagent:sync
   mise run pi:smart-zone:update
+  if command -v brew >/dev/null 2>&1; then
+    mise run omlx:install
+  else
+    echo "Skipping oMLX: Homebrew is not installed" >&2
+  fi
 '''
 
 [tasks."pi:smart-zone:update"]

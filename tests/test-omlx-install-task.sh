@@ -16,7 +16,12 @@ case "$1" in
   tap) printf 'jundot/omlx\n' ;;
   --repository) printf '%s\n' "$FAKE_TAP_DIR" ;;
   list) [ "$2" = --versions ] && printf 'omlx 0.8.0\n'; exit 0 ;;
-  install) printf 'install\n' >>"$FAKE_LOG" ;;
+  install)
+    [ "$*" = 'install --formula jundot/omlx/omlx' ] || exit 1
+    [ "$HOMEBREW_NO_AUTO_UPDATE:$HOMEBREW_NO_INSTALL_CLEANUP:$HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK" = '1:1:1' ] || exit 1
+    [ "$(cat "$FAKE_HEAD")" = "$FAKE_PINNED" ] || exit 1
+    printf '%s\n' "$*" >>"$FAKE_LOG" ;;
+  *) printf 'unexpected brew command: %s\n' "$*" >&2; exit 1 ;;
 esac
 MOCK
 cat >"$tmp/bin/git" <<'MOCK'
@@ -41,7 +46,10 @@ grep -q 'local changes' "$tmp/out"
 [ ! -s "$tmp/log" ] || { echo 'A dirty tap must not be changed.' >&2; exit 1; }
 # A clean tap at another commit is moved to the pin before reporting the version.
 run_task '' deadbeef >"$tmp/out"
-grep -q checkout "$tmp/log"
+diff -u <(printf '%s\n' fetch checkout 'install --formula jundot/omlx/omlx') "$tmp/log"
 grep -q "pinned at $pinned" "$tmp/out"
 grep -q 'omlx 0.8.0' "$tmp/out"
+# An already pinned tap still reconciles an older installation without fetching.
+run_task '' "$pinned" >"$tmp/out"
+diff -u <(printf '%s\n' 'install --formula jundot/omlx/omlx') "$tmp/log"
 printf 'oMLX install task checks passed.\n'

@@ -27,17 +27,17 @@ for profile in 'darwin false' 'darwin true'; do
   fi
   render "$repo_root/.chezmoiignore" >"$tmp_dir/ignore"
   if [[ "$os" == darwin ]]; then
-    jq -e '.tasks | has("omlx:model:install") and has("omlx:start") and has("omlx:restart")' "$tmp_dir/base.json" >/dev/null
+    jq -e '.tasks | has("omlx:install") and has("omlx:model:install") and has("omlx:start") and has("omlx:restart")' "$tmp_dir/base.json" >/dev/null
     if grep -Fxq '.pi/agent/models.json' "$tmp_dir/ignore"; then
       echo 'Pi models.json unexpectedly ignored' >&2
       exit 1
     fi
     if [[ "$work" == true ]]; then
-      jq -e '(.tasks | has("omlx:install") | not) and (.tasks."omlx:model:install".usage | contains("qwen3-14b-4bit"))' "$tmp_dir/base.json" >/dev/null
+      jq -e '.tasks."omlx:model:install".usage | contains("qwen3-14b-4bit")' "$tmp_dir/base.json" >/dev/null
       jq -e '.providers | has("omlx") | not' "$tmp_dir/models.json" >/dev/null
       jq -e '[.enabledModels[] | select(startswith("omlx/"))] | length == 0' "$tmp_dir/settings.json" >/dev/null
     else
-      jq -e '(.tasks | has("omlx:install")) and (.tasks."omlx:model:install".usage | contains("qwen3.5-9b-4bit"))' "$tmp_dir/base.json" >/dev/null
+      jq -e '.tasks."omlx:model:install".usage | contains("qwen3.5-9b-4bit")' "$tmp_dir/base.json" >/dev/null
       jq -e '[.providers.omlx.models[].id] == ["qwen3.5-9b-4bit", "qwen3.5-4b-4bit", "gpt-oss-20b-mxfp4-q4", "Qwen4-35B-A3B-3bit-text"]' "$tmp_dir/models.json" >/dev/null
       jq -e '[.enabledModels[] | select(startswith("omlx/"))] | length == 0' "$tmp_dir/settings.json" >/dev/null
       jq -e '.providers.omlx.models[] | select(.id == "Qwen4-35B-A3B-3bit-text") | .input == ["text"] and .contextWindow == 32768 and .maxTokens == 2048' "$tmp_dir/models.json" >/dev/null

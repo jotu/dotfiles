@@ -8,7 +8,7 @@ Each command has separate side effects and needs task-specific approval. Review 
 
 ```bash
 chezmoi apply <reviewed-target>        # apply only the approved target
-mup # upgrade tools and refresh skills, subagent, and Smart Zone
+mup # upgrade tools, refresh Pi skills and resources, and reconcile oMLX
 mise run pi:smart-zone:update          # reconcile the configured Smart Zone tag
 mise run pi:subagent:sync              # sync Pi's bundled subagent extension (stops on local edits)
 mise run pi:shared-skills:install      # install missing shared skills
@@ -60,7 +60,7 @@ Pi discovers `~/.pi/agent/skills` and the shared `~/.agents/skills` catalog, whi
 
 - **Matt skills.** An explicit allowlist from the stable `skills/engineering` and `skills/productivity` directories, pinned to a commit. The personal profile adds `pr`; work setups supply their own copy.
 - **Socratic tutor.** The Jane Street skill, pinned to its own commit.
-- **Fresh machines.** After applying the Mise configuration and installing tools, run `mise run pi:shared-skills:install` to install missing shared skills, or run `mup`. Tool installation alone does not install these skills.
+- **Fresh machines.** After applying the Mise configuration and installing tools, run `mise run pi:shared-skills:install` to install missing shared skills, or run `mup`. Plain `mise install` and `mise up` do not install or refresh these skills.
 - **Updates.** Review upstream changes before advancing a pin. `mup` installs missing shared skills and refreshes verified skills from the pinned commits, even when no tools were upgraded. A refresh can overwrite local edits; the managers skip names whose source they cannot verify. The work profile also runs `we skills update` when `we` is available.
 - **Routing.** The user-invoked `using-agent-skills` router suggests Matt's workflow. Users must invoke skills marked `disable-model-invocation: true`. See [GLOSSARY.md](../GLOSSARY.md) for the difference between Pi skills and specialist agents.
 - **Worktrees.** All worktree lifecycle operations go through Worktrunk (`wt`).

@@ -118,9 +118,7 @@ for work in true false; do
   refuse "$base_output" herdr:pi:install 'retired integration stays removed'
   refuse "$base_output" proton: 'retired integration stays removed'
   refuse "$base_output" pi:addy: 'retired integration stays removed'
-  check_toml "$base_output" '[.hooks.postinstall[].task] | map(select(. == "pi:shared-skills:install")) | length == 0' 'postinstall does not reconcile shared skills'
-  check_toml "$base_output" '[.hooks.postinstall[].task] | map(select(. == "pi:subagent:sync")) | length == 0' 'global postinstall does not sync subagent'
-  check_toml "$base_output" '[.hooks.postinstall[].task] | map(select(. == "we:skills:update")) | length == 0' 'postinstall does not update work skills'
+  check_toml "$base_output" '.hooks.postinstall | map(.task) | join(",") == "gh:dash:install,gh:enhance:install"' 'postinstall only reconciles GitHub CLI extensions'
   check_toml "$base_output" "(.tasks | has(\"we:skills:update\")) == $work" 'work-only we task follows the work profile'
   if [[ "$work" == true ]]; then
     yq -p toml -oy '.tasks."we:skills:update".run' "$base_output" >"$tmp_dir/we-task"

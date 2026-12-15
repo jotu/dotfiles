@@ -22,18 +22,19 @@ function renderedTask(work, taskName = "tools:update") {
   return tasks[0];
 }
 
-function runTask(task, failAt) {
+function runTask(task, failAt, brewAvailable = true) {
   const dir = mkdtempSync(join(tmpdir(), "tools-update-test-"));
   try {
     const log = join(dir, "log");
     writeFileSync(log, "");
     writeFileSync(join(dir, "mise"), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$FAKE_LOG"\n[ "$*" != "$FAIL_AT" ]\n', { mode: 0o755 });
+    if (brewAvailable) writeFileSync(join(dir, "brew"), "#!/bin/sh\nexit 99\n", { mode: 0o755 });
     assert.ok(!task.depends?.length && !task.depends_post?.length, "orchestration must not use parallel dependencies");
     const commands = Array.isArray(task.run) ? task.run : [task.run];
     assert.ok(commands.every((command) => typeof command === "string"), "task must have executable run commands");
     let status = 0;
     for (const command of commands) {
-      const result = spawnSync("bash", ["-e", "-c", command], { cwd: dir, env: { ...process.env, HOME: dir, PATH: `${dir}:${process.env.PATH}`, FAKE_LOG: log, FAIL_AT: failAt ?? "" }, encoding: "utf8" });
+      const result = spawnSync("bash", ["-e", "-c", command], { cwd: dir, env: { ...process.env, HOME: dir, PATH: `${dir}:/usr/bin:/bin`, FAKE_LOG: log, FAIL_AT: failAt ?? "" }, encoding: "utf8" });
       assert.ifError(result.error);
       status = result.status;
       if (status !== 0) break;
@@ -47,8 +48,9 @@ function runTask(task, failAt) {
 for (const work of [false, true]) {
   test(`tools:update orders refreshes and stops on failure (${work ? "work" : "personal"})`, () => {
     const task = renderedTask(work);
-    const expected = ["up", "run pi:matt:skills:refresh", "run pi:socratic-tutor:refresh", ...(work ? ["run we:skills:update"] : []), "run pi:subagent:sync", "run pi:smart-zone:update"];
+    const expected = ["up", "run pi:matt:skills:refresh", "run pi:socratic-tutor:refresh", ...(work ? ["run we:skills:update"] : []), "run pi:subagent:sync", "run pi:smart-zone:update", "run omlx:install"];
     assert.deepEqual(runTask(task), { status: 0, calls: expected });
+    assert.deepEqual(runTask(task, undefined, false), { status: 0, calls: expected.slice(0, -1) });
     for (let i = 0; i < expected.length; i++) {
       const result = runTask(task, expected[i]);
       assert.notEqual(result.status, 0, `${expected[i]} failure must propagate`);

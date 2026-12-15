@@ -20,8 +20,7 @@ postinstall = [
 
 [bootstrap.packages]
 # oMLX is intentionally not managed here: Mise 2026.11.2 still cannot evaluate
-# its tap formula. Run `mise run omlx:install` on personal profiles instead;
-# see docs/bootstrap.md.
+# its tap formula. Use `mup` or `mise run omlx:install`; see docs/bootstrap.md.
 "brew:curl" = "latest"
 "brew:git" = "latest"
 "brew:gnupg" = "latest"

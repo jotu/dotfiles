@@ -152,9 +152,8 @@ run = '''
   fi
 '''
 
-{{- if not .work.enable }}
 [tasks."omlx:install"]
-description = "Install oMLX with Homebrew from a pinned tap commit"
+description = "Install or upgrade oMLX from a pinned Homebrew tap commit"
 run = '''
   set -eu
 
@@ -169,15 +168,17 @@ run = '''
     exit 1
   fi
 
-  # Keep the pinned tap checkout; edit the pin instead of running brew update.
-  export HOMEBREW_NO_AUTO_UPDATE=1
+  # Keep the reviewed tap pin and avoid cleanup or upgrades of dependents.
+  export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+  export HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1
 
   if ! brew tap | grep -qx "$tap"; then
     brew tap "$tap" https://github.com/jundot/omlx
   fi
 
   tap_dir="$(brew --repository "$tap")"
-  if [ -n "$(git -C "$tap_dir" status --porcelain)" ]; then
+  tap_status="$(git -C "$tap_dir" status --porcelain)"
+  if [ -n "$tap_status" ]; then
     echo "ERROR: $tap_dir has local changes; inspect or discard them before installing" >&2
     exit 1
   fi
@@ -190,12 +191,11 @@ run = '''
     exit 1
   fi
 
-  if ! brew list --formula omlx >/dev/null 2>&1; then
-    brew install "$tap/omlx"
-  fi
-  echo "oMLX installed: $(brew list --versions omlx); formula pinned at $tap_commit"
+  # Homebrew install also upgrades an outdated installed formula by default.
+  brew install --formula "$tap/omlx"
+  installed="$(brew list --versions omlx)"
+  echo "oMLX installed: $installed; formula pinned at $tap_commit"
 '''
-{{- end }}
 
 [tasks."omlx:start"]
 description = "Start the local oMLX OpenAI-compatible server"
