@@ -21,23 +21,38 @@ for profile in 'darwin false' 'darwin true'; do
   printf '' | chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" --with-stdin --override-data "$data" \
     --file "$repo_root/dot_pi/agent/modify_private_models.json" >"$tmp_dir/fresh-models.json"
   if [[ "$work" == true ]]; then
-    jq -e '.providers == {}' "$tmp_dir/fresh-models.json" >/dev/null
+    jq -e '.providers.omlx.models | map(.id) == ["o11y-1-flash-4bit-mlx"]' "$tmp_dir/fresh-models.json" >/dev/null
   else
     jq -e '.providers.omlx.models | length == 4' "$tmp_dir/fresh-models.json" >/dev/null
   fi
   render "$repo_root/.chezmoiignore" >"$tmp_dir/ignore"
   if [[ "$os" == darwin ]]; then
-    jq -e '.tasks | has("omlx:install") and has("omlx:model:install") and has("omlx:start") and has("omlx:restart")' "$tmp_dir/base.json" >/dev/null
+    jq -e '.tasks | has("omlx:install") and has("omlx:model:install") and has("omlx:start")' "$tmp_dir/base.json" >/dev/null
     if grep -Fxq '.pi/agent/models.json' "$tmp_dir/ignore"; then
       echo 'Pi models.json unexpectedly ignored' >&2
       exit 1
     fi
     if [[ "$work" == true ]]; then
-      jq -e '.tasks."omlx:model:install".usage | contains("qwen3-14b-4bit")' "$tmp_dir/base.json" >/dev/null
-      jq -e '.providers | has("omlx") | not' "$tmp_dir/models.json" >/dev/null
-      jq -e '[.enabledModels[] | select(startswith("omlx/"))] | length == 0' "$tmp_dir/settings.json" >/dev/null
+      jq -e '.tasks | (has("omlx:restart") | not) and (."omlx:model:install".description | contains("o11y-1-flash-4bit-mlx"))' "$tmp_dir/base.json" >/dev/null
+      jq -e '.providers.omlx | .baseUrl == "http://127.0.0.1:8000/v1" and (.models | length == 1 and .[0].id == "o11y-1-flash-4bit-mlx" and .[0].input == ["text"] and .[0].contextWindow == 8192 and .[0].maxTokens == 1024)' "$tmp_dir/models.json" >/dev/null
+      jq -er '.tasks."omlx:start".run' "$tmp_dir/base.json" >"$tmp_dir/start.sh"
+      mkdir -p "$tmp_dir/work/.omlx-o11y/models/o11y-1-flash-4bit-mlx" "$tmp_dir/bin"
+      printf '#!/bin/sh\nprintf "%%s\\n" "$*"\n' >"$tmp_dir/bin/omlx"
+      chmod +x "$tmp_dir/bin/omlx"
+      if HOME="$tmp_dir/work" PATH="$tmp_dir/bin:/usr/bin:/bin" sh "$tmp_dir/start.sh" >/dev/null 2>&1; then
+        echo 'Work start must reject a missing revision marker' >&2; exit 1
+      fi
+      printf '%s\n' 28a2e2a8da91ef9740e23aec9a69aa82a66ed8df >"$tmp_dir/work/.omlx-o11y/models/o11y-1-flash-4bit-mlx/.omlx-revision"
+      args=$(HOME="$tmp_dir/work" PATH="$tmp_dir/bin:/usr/bin:/bin" sh "$tmp_dir/start.sh")
+      [[ "$args" == "serve --base-path $tmp_dir/work/.omlx-o11y --model-dir $tmp_dir/work/.omlx-o11y/models --host 127.0.0.1 --port 8000 --headless --max-concurrent-requests 1 --memory-guard safe --no-cache" ]]
+      printf '%s' '{"version":3,"models":{"other":{"custom":"keep"},"o11y-1-flash-4bit-mlx":{"external_engine":"splash","trust_remote_code":true}}}' |
+        chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" --with-stdin --override-data "$data" \
+          --file "$repo_root/dot_omlx-o11y/modify_private_model_settings.json" >"$tmp_dir/work-model-settings.json"
+      jq -e '.models.other.custom == "keep" and (.models["o11y-1-flash-4bit-mlx"] | .max_context_window == 8192 and .max_tokens == 1024 and .enable_thinking == false and .trust_remote_code == false and has("external_engine") and .external_engine == null)' "$tmp_dir/work-model-settings.json" >/dev/null
+      jq -e '.defaultProvider == "openai-codex" and .defaultModel == "gpt-6.1-terra" and ([.enabledModels[] | select(startswith("omlx/"))] | length == 0)' "$tmp_dir/settings.json" >/dev/null
     else
-      jq -e '.tasks."omlx:model:install".usage | contains("qwen3.5-9b-4bit")' "$tmp_dir/base.json" >/dev/null
+      jq -e '.tasks | has("omlx:restart") and (."omlx:model:install".usage | contains("qwen3.5-9b-4bit"))' "$tmp_dir/base.json" >/dev/null
+      grep -Fxq '.omlx-o11y/' "$tmp_dir/ignore"
       jq -e '[.providers.omlx.models[].id] == ["qwen3.5-9b-4bit", "qwen3.5-4b-4bit", "gpt-oss-20b-mxfp4-q4", "Qwen4-35B-A3B-3bit-text"]' "$tmp_dir/models.json" >/dev/null
       jq -e '[.enabledModels[] | select(startswith("omlx/"))] | length == 0' "$tmp_dir/settings.json" >/dev/null
       jq -e '.providers.omlx.models[] | select(.id == "Qwen4-35B-A3B-3bit-text") | .input == ["text"] and .contextWindow == 32768 and .maxTokens == 2048' "$tmp_dir/models.json" >/dev/null
@@ -85,7 +100,8 @@ printf '\357\273\277' >"$tmp_dir/destination/.pi/agent/models.json"
 printf '%s\n' '{ // Pi accepts a BOM and JSON comments.' '"providers":{"example":{"apiKey":"test-only-placeholder"},"omlx":{"models":[]}}}' >>"$tmp_dir/destination/.pi/agent/models.json"
 chmod 600 "$tmp_dir/destination/.pi/agent/models.json"
 chezmoi --config /dev/null --config-format toml --source "$repo_root" --destination "$tmp_dir/destination" \
-  --persistent-state "$tmp_dir/chezmoi-state" --cache "$tmp_dir/cache" --override-data "$data" apply "$tmp_dir/destination/.pi/agent/models.json"
+  --persistent-state "$tmp_dir/chezmoi-state" --cache "$tmp_dir/cache" --override-data "$data" apply \
+  "$tmp_dir/destination/.pi/agent/models.json" "$tmp_dir/destination/.omlx-o11y"
 target="$tmp_dir/destination/.pi/agent/models.json"
 if stat -f '%Lp' "$target" >/dev/null 2>&1; then
   mode=$(stat -f '%Lp' "$target")
@@ -93,6 +109,8 @@ else
   mode=$(stat -c '%a' "$target")
 fi
 [[ "$mode" == 600 ]]
-jq -e '.providers.example.apiKey == "test-only-placeholder" and (.providers | has("omlx") | not)' \
+jq -e '.providers.example.apiKey == "test-only-placeholder" and (.providers.omlx.models | map(.id) == ["o11y-1-flash-4bit-mlx"])' \
   "$tmp_dir/destination/.pi/agent/models.json" >/dev/null
+jq -e '.version == 3 and .models["o11y-1-flash-4bit-mlx"].trust_remote_code == false' \
+  "$tmp_dir/destination/.omlx-o11y/model_settings.json" >/dev/null
 printf 'oMLX profile boundaries passed.\n'

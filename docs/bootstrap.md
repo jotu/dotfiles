@@ -45,7 +45,7 @@ Both Mac profiles can install oMLX. If you lack Homebrew, follow the reviewed [H
 
 Run `mup` to install or upgrade oMLX after Mise upgrades its tools. For a runtime update without the other steps, run `mise run omlx:install`. Neither command downloads a model or starts a server.
 
-For personal model downloads and server setup, see [Local models with oMLX](omlx.md). Pi keeps local models out of its default cycling scope.
+For profile-specific model downloads and server setup, see [Local models with oMLX](omlx.md). Pi keeps local models out of its default cycling scope.
 
 Keep the packages updated with Mise:
 

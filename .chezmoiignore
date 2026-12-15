@@ -25,6 +25,8 @@ reference/
 bootstrap
 
 {{- if .work.enable }}
-# oMLX settings are managed only on personal macOS profiles.
+# Keep the personal oMLX configuration out of the work profile.
 .omlx/
+{{- else }}
+.omlx-o11y/
 {{- end }}

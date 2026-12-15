@@ -1,0 +1,19 @@
+{
+  "providers": {
+    "omlx": {
+      "baseUrl": "http://127.0.0.1:8000/v1",
+      "api": "openai-completions",
+      "apiKey": "local",
+      "models": [
+        {
+          "id": "o11y-1-flash-4bit-mlx",
+          "name": "Grafana O11y-1 Flash (local oMLX)",
+          "input": ["text"],
+          "reasoning": false,
+          "contextWindow": 8192,
+          "maxTokens": 1024
+        }
+      ]
+    }
+  }
+}

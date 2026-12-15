@@ -142,6 +142,7 @@ pi_version=$(yq -p toml -oy '.tools."npm:@earendil-works/pi-coding-agent".versio
 [[ "$pi_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'pi exact version pin'
 
 golden false .chezmoitemplates/pi-models.json.tmpl json
+golden true .chezmoitemplates/pi-models.json.tmpl json
 golden false dot_config/worktrunk/config.toml.tmpl toml
 for source in dot_zshrc.tmpl dot_zshenv.tmpl dot_config/zsh/aliases.zsh.tmpl dot_config/zsh/completions.zsh.tmpl; do
   golden false "$source" zsh

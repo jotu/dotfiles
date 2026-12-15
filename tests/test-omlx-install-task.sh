@@ -12,6 +12,7 @@ yq -p toml -oy -r '.tasks."omlx:install".run' "$tmp/base.toml" >"$tmp/task.sh"
 pinned=$(sed -n 's/.*tap_commit="\([0-9a-f]*\)".*/\1/p' "$tmp/task.sh")
 cat >"$tmp/bin/brew" <<'MOCK'
 #!/bin/sh
+[ -z "${MISE_GITHUB_TOKEN+x}" ] || { echo 'Mise token must not reach Homebrew' >&2; exit 1; }
 case "$1" in
   tap) printf 'jundot/omlx\n' ;;
   --repository) printf '%s\n' "$FAKE_TAP_DIR" ;;
@@ -38,7 +39,7 @@ chmod +x "$tmp/bin/"*
 run_task() {
   : >"$tmp/log"; printf '%s\n' "$2" >"$tmp/head"
   env -i PATH="$tmp/bin:/usr/bin:/bin" FAKE_TAP_DIR="$tmp/tap" FAKE_DIRTY="$1" FAKE_HEAD="$tmp/head" \
-    FAKE_PINNED="$pinned" FAKE_LOG="$tmp/log" sh "$tmp/task.sh"
+    FAKE_PINNED="$pinned" FAKE_LOG="$tmp/log" MISE_GITHUB_TOKEN=test-only-placeholder sh "$tmp/task.sh"
 }
 # A dirty tap is rejected before any change.
 if run_task ' M Formula/omlx.rb' "$pinned" >"$tmp/out" 2>&1; then echo 'Dirty tap must fail.' >&2; exit 1; fi

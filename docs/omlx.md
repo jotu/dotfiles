@@ -1,8 +1,29 @@
 # Local models with oMLX
 
-The macOS personal profile registers a local oMLX endpoint (`omlx` provider, `http://127.0.0.1:8000/v1`), but leaves local models out of Pi's cycling scope by default. Registrations remain available for manual selection and existing local sessions; check the selected model before resuming a session. Find install and upgrade steps in [bootstrap.md](bootstrap.md#omlx-and-mise). The work profile keeps the oMLX tasks but removes the provider from Pi and its cycling scope. Applying this configuration never deletes model files.
+Both Mac profiles register the oMLX provider at `http://127.0.0.1:8000/v1`. Pi leaves local models out of its default cycling scope. Check the selected model when resuming a session. See [runtime setup and updates](bootstrap.md#omlx-and-mise). Applying the configuration does not download or delete model files.
 
-## Commands
+## Work: Grafana O11y-1 Flash
+
+The work profile uses the [Apache 2.0 MLX conversion of Grafana O11y-1 Flash](https://huggingface.co/manojm321/o11y-1-flash-4bit-mlx/tree/28a2e2a8da91ef9740e23aec9a69aa82a66ed8df) by `manojm321`, not the base model. The installer downloads about 16.1 GB into `~/.omlx-o11y/models` and verifies the three weight hashes before promoting the model. It does not fetch the optional draft model. `mup` updates the runtime, not the weights.
+
+```bash
+mise run omlx:model:install        # separate, explicit download
+mise run omlx:start                # foreground; stop with Ctrl+C
+```
+
+In another terminal, opt in explicitly:
+
+```bash
+pi --model omlx/o11y-1-flash-4bit-mlx --no-tools
+```
+
+The work server listens on loopback and runs without Splash or a login item. Other local processes can reach the endpoint. The managed model settings disable remote code and cap context at 8,192 tokens and output at 1,024 tokens. Stop and rerun the server after changing the model or settings.
+
+On an M1 Pro with 32 GiB and oMLX 0.8.5, the checkpoint passed a short Pi completion, one mock tool round-trip, and one synthetic PromQL question. After loading, the short PromQL answer took about 15 seconds to start streaming. System swap reached about 4.3 GiB. Keep requests short; these checks did not cover long contexts, live Grafana, or the Homebrew runtime build.
+
+Keep `gcx` separate. For any later use, select a non-production context explicitly and use a Grafana identity with server-enforced read and query permissions. Do not expose write tools to the model.
+
+## Personal commands
 
 ```bash
 mise run omlx:model:install [model]   # pins a Hugging Face revision; defaults to qwen3.5-9b-4bit
@@ -12,7 +33,7 @@ mise run omlx:restart                 # after changing models or oMLX settings
 
 Select a local model with `/model`, or use `/scoped-models` to add it to the Ctrl+P cycle. Applying the managed Pi settings restores the default cycling scope. Nothing pins a local model automatically. A subagent can override the selected model, including with a hosted one, so check its configuration before delegating private content.
 
-## Models
+## Personal models
 
 | Model ID | Role | Approximate weights | Pi context limit |
 |---|---|---|---|

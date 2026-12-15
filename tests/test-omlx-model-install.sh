@@ -34,10 +34,12 @@ if [[ -n "${HF_TEST_HOLD:-}" ]]; then
 fi
 mkdir -p "$6"
 case "$2" in
-  mlx-community/Qwen3-14B-4bit)
-    files='model-00001-of-00002.safetensors model-00002-of-00002.safetensors model.safetensors.index.json vocab.json merges.txt' ;;
-  mlx-community/Qwen3-4B-4bit)
-    files='model.safetensors vocab.json merges.txt' ;;
+  manojm321/o11y-1-flash-4bit-mlx)
+    dest="$6"
+    shift 6
+    [[ "$*" == 'config.json generation_config.json model.safetensors.index.json model-00001-of-00003.safetensors model-00002-of-00003.safetensors model-00003-of-00003.safetensors tokenizer.json tokenizer_config.json chat_template.jinja vocab.json preprocessor_config.json processor_config.json video_preprocessor_config.json' ]]
+    for file in "$@"; do touch "$dest/$file"; done
+    exit ;;
   mlx-community/Qwen3.5-4B-4bit)
     files='model.safetensors model.safetensors.index.json chat_template.jinja vocab.json preprocessor_config.json processor_config.json video_preprocessor_config.json' ;;
   mlx-community/Qwen3.5-9B-4bit)
@@ -128,7 +130,14 @@ for _ in {1..100}; do [[ -e "$tmp_dir/hold/terminating" ]] && break; sleep 0.05;
 wait "$installer_pid" && { echo 'terminated installer must fail' >&2; exit 1; }
 [[ ! -e "$lock_dir" ]] || { echo 'lock not released after downloader exited' >&2; exit 1; }
 
-# Preserve the legacy macOS work installer and its pins.
+# Personal downloads must not select the work model.
+before=$(wc -l <"$HF_TEST_CALLS")
+if usage_model=o11y-1-flash-4bit-mlx bash "$tmp_dir/install.sh" 2>/dev/null; then
+  echo 'personal installer must reject O11y-1 Flash' >&2; exit 1
+fi
+[[ "$(wc -l <"$HF_TEST_CALLS")" == "$before" ]]
+
+# The work profile verifies its allowlisted checkpoint before publishing it.
 data=$(jq -c --arg src "$repo_root" \
   '. + {chezmoi: {os: "darwin", arch: "arm64", sourceDir: $src}} | .work.enable = true' \
   "$repo_root/tests/fixtures/chezmoi-data.json")
@@ -138,11 +147,25 @@ chezmoi --config /dev/null --config-format toml execute-template --source "$repo
 chezmoi --config /dev/null --config-format toml execute-template --with-stdin \
   '{{ .chezmoi.stdin | fromToml | toJson }}' <"$tmp_dir/work-base.toml" |
   jq -r '.tasks["omlx:model:install"].run' >"$tmp_dir/install.sh"
-check_model qwen3-14b-4bit mlx-community/Qwen3-14B-4bit a4d9b2df59d2c150bef02fcbe0d91046b7ca33a4
-check_model qwen3-4b-4bit mlx-community/Qwen3-4B-4bit 4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25
-
-if usage_model=unknown bash "$tmp_dir/install.sh" 2>/dev/null; then
-  echo 'unknown model must be rejected' >&2
-  exit 1
+work_model_dir="$HOME/.omlx-o11y/models/o11y-1-flash-4bit-mlx"
+if bash "$tmp_dir/install.sh" >"$tmp_dir/checksum-log" 2>&1; then
+  echo 'work checkpoint with incorrect shard hashes must fail' >&2; exit 1
 fi
+grep -q 'model-00001-of-00003.safetensors: FAILED' "$tmp_dir/checksum-log"
+[[ ! -e "$work_model_dir" ]]
+
+# Use the fixture hash for the three mock shards and exercise the real verifier.
+empty_hash=$(printf '' | shasum -a 256 | cut -d ' ' -f 1)
+sed -E "s/^[0-9a-f]{64}  /$empty_hash  /" "$tmp_dir/install.sh" >"$tmp_dir/install-fixture.sh"
+bash "$tmp_dir/install-fixture.sh"
+work_rev=28a2e2a8da91ef9740e23aec9a69aa82a66ed8df
+[[ "$(tail -n 1 "$HF_TEST_CALLS")" == "manojm321/o11y-1-flash-4bit-mlx $work_rev" ]]
+[[ "$(<"$work_model_dir/.omlx-revision")" == "$work_rev" ]]
+
+before=$(wc -l <"$HF_TEST_CALLS")
+bash "$tmp_dir/install.sh"
+if usage_model=qwen3-14b-4bit bash "$tmp_dir/install.sh" 2>/dev/null; then
+  echo 'work installer must reject Qwen' >&2; exit 1
+fi
+[[ "$(wc -l <"$HF_TEST_CALLS")" == "$before" ]]
 printf 'Pinned oMLX model installation checks passed.\n'

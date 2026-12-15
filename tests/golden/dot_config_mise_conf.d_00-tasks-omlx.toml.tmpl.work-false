@@ -142,6 +142,9 @@ run = '''
     exit 1
   fi
 
+  # Homebrew and its build subprocesses do not need the token from mise-github.
+  unset MISE_GITHUB_TOKEN
+
   # Keep the reviewed tap pin and avoid cleanup or upgrades of dependents.
   export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
   export HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1

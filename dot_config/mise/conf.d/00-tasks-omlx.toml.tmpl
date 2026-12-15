@@ -1,8 +1,10 @@
 {{- /* Mise tasks for the local oMLX server and pinned models (profile-specific). */ -}}
+{{- $workModel := "o11y-1-flash-4bit-mlx" -}}
+{{- $workRevision := "28a2e2a8da91ef9740e23aec9a69aa82a66ed8df" -}}
 [tasks."omlx:model:install"]
 {{- if .work.enable }}
-description = "Download a pinned MLX model for oMLX (qwen3-14b-4bit)"
-usage = 'arg "[model]" default="qwen3-14b-4bit" help="Model ID: qwen3-14b-4bit (default) or qwen3-4b-4bit"'
+description = "Download and verify the pinned work model ({{ $workModel }})"
+usage = 'arg "[model]" default="{{ $workModel }}" help="Model ID: {{ $workModel }}"'
 {{- else }}
 description = "Download a pinned MLX model for oMLX (qwen3.5-9b-4bit)"
 usage = 'arg "[model]" default="qwen3.5-9b-4bit" help="Model ID: qwen3.5-9b-4bit (default), qwen3.5-4b-4bit, or gpt-oss-20b-mxfp4-q4"'
@@ -13,23 +15,15 @@ run = '''
   # Each model pins a Hugging Face repository, an immutable revision, and the
   # files that must exist before the download counts as complete.
 {{- if .work.enable }}
-  model_id="${usage_model:-qwen3-14b-4bit}"
-  case "$model_id" in
-    qwen3-14b-4bit)
-      model_repo="mlx-community/Qwen3-14B-4bit"
-      model_revision="a4d9b2df59d2c150bef02fcbe0d91046b7ca33a4"
-      required_files="config.json model.safetensors.index.json model-00001-of-00002.safetensors model-00002-of-00002.safetensors tokenizer.json tokenizer_config.json vocab.json merges.txt"
-      ;;
-    qwen3-4b-4bit)
-      model_repo="mlx-community/Qwen3-4B-4bit"
-      model_revision="4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25"
-      required_files="config.json model.safetensors tokenizer.json tokenizer_config.json vocab.json merges.txt"
-      ;;
-    *)
-      echo "ERROR: unknown oMLX model '$model_id'; use qwen3-14b-4bit or qwen3-4b-4bit" >&2
-      exit 1
-      ;;
-  esac
+  model_id="${usage_model:-{{ $workModel }}}"
+  if [ "$model_id" != '{{ $workModel }}' ]; then
+    echo "ERROR: unknown work oMLX model '$model_id'; use {{ $workModel }}" >&2
+    exit 1
+  fi
+  model_repo="manojm321/o11y-1-flash-4bit-mlx"
+  model_revision="{{ $workRevision }}"
+  required_files="config.json generation_config.json model.safetensors.index.json model-00001-of-00003.safetensors model-00002-of-00003.safetensors model-00003-of-00003.safetensors tokenizer.json tokenizer_config.json chat_template.jinja vocab.json preprocessor_config.json processor_config.json video_preprocessor_config.json"
+  models_dir="$HOME/.omlx-o11y/models"
 {{- else }}
   model_id="${usage_model:-qwen3.5-9b-4bit}"
   case "$model_id" in
@@ -53,8 +47,8 @@ run = '''
       exit 1
       ;;
   esac
-{{- end }}
   models_dir="$HOME/.omlx/models"
+{{- end }}
   model_dir="$models_dir/$model_id"
   revision_file="$model_dir/.omlx-revision"
   pending_backup="$models_dir/.$model_id.pending-backup"
@@ -124,9 +118,14 @@ run = '''
   # The pinned repositories are public; do not send local Hugging Face credentials.
   unset HF_TOKEN HUGGING_FACE_HUB_TOKEN
   export HF_HUB_DISABLE_IMPLICIT_TOKEN=1
+{{- if .work.enable }}
+  # The manifest is a fixed list of filenames; do not download other artifacts.
+  # shellcheck disable=SC2086
+  set -- $required_files
+{{- end }}
   "$hf" download "$model_repo" \
     --revision "$model_revision" \
-    --local-dir "$staging_dir" &
+    --local-dir "$staging_dir"{{ if .work.enable }} "$@"{{ end }} &
   hf_pid=$!
   wait "$hf_pid"
   hf_pid=""
@@ -136,6 +135,16 @@ run = '''
       exit 1
     fi
   done
+{{- if .work.enable }}
+  (
+    cd "$staging_dir"
+    shasum -a 256 -c <<'SHARDS'
+ce621ffdc4606de90dfb318aded052d93bc80f8398b575858c2f48bba1458bdd  model-00001-of-00003.safetensors
+793c99b26424418522afed3dfcb5d7207d1e27c21365cc3f24d50d986cd0646f  model-00002-of-00003.safetensors
+79c93fa01d20dae07644bd399ba89e600b60f70d8317464a2166c00b5bb081de  model-00003-of-00003.safetensors
+SHARDS
+  )
+{{- end }}
   printf '%s\n' "$model_revision" > "$staging_dir/.omlx-revision"
 
   if [ -e "$model_dir" ] || [ -L "$model_dir" ]; then
@@ -168,6 +177,9 @@ run = '''
     exit 1
   fi
 
+  # Homebrew and its build subprocesses do not need the token from mise-github.
+  unset MISE_GITHUB_TOKEN
+
   # Keep the reviewed tap pin and avoid cleanup or upgrades of dependents.
   export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
   export HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1
@@ -198,6 +210,26 @@ run = '''
 '''
 
 [tasks."omlx:start"]
+{{- if .work.enable }}
+description = "Serve the work oMLX model on loopback in the foreground"
+run = '''
+  set -eu
+  base="$HOME/.omlx-o11y"
+  marker="$base/models/{{ $workModel }}/.omlx-revision"
+  if ! command -v omlx >/dev/null 2>&1; then
+    echo "ERROR: oMLX is not installed; run: mise run omlx:install" >&2
+    exit 1
+  fi
+  if [ ! -f "$marker" ] || [ "$(cat "$marker")" != '{{ $workRevision }}' ]; then
+    echo "ERROR: work model is missing or not at the pinned revision; run: mise run omlx:model:install" >&2
+    exit 1
+  fi
+  export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1
+  exec omlx serve --base-path "$base" --model-dir "$base/models" \
+    --host 127.0.0.1 --port 8000 --headless --max-concurrent-requests 1 \
+    --memory-guard safe --no-cache
+'''
+{{- else }}
 description = "Start the local oMLX OpenAI-compatible server"
 run = '''
   set -eu
@@ -222,3 +254,4 @@ run = '''
 
   omlx restart
 '''
+{{- end }}
