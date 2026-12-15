@@ -1,7 +1,8 @@
-[tasks."tools:update"]
-description = "Upgrade tools, refresh Pi resources and skills, and reconcile oMLX"
+[tasks.mup]
+description = "Upgrade tools, refresh Pi resources and skills, and reconcile oMLX from home"
 run = '''
   set -e
+  cd -- "${HOME:?Set HOME before running mup}"
   mise up
   mise run pi:matt:skills:refresh
   mise run pi:socratic-tutor:refresh

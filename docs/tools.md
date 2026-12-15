@@ -9,7 +9,7 @@ Common aliases are kept short and recognizable:
 | `cx` | `claude` | Start Claude with its normal permission mode when installed |
 | `cy` | `codex` | Start Codex with its normal approval mode when installed |
 | `cm` | `chezmoi` | Manage the dotfiles source |
-| `m` / `mup` | `mise` / `mise-github run tools:update` | Mise CLI and explicit sequential tool, skill, Pi resource, and oMLX updates |
+| `m` / `mup` | `mise` / `mise-github -C "$HOME" run mup` | Mise CLI and explicit sequential tool, skill, Pi resource, and oMLX updates |
 | `g` | `git` | Git CLI |
 | `d` | `docker` | Docker CLI |
 | `k` | `kubectl` | Kubernetes CLI |
@@ -32,7 +32,7 @@ Common aliases are kept short and recognizable:
 | `shf` | `shfmt -w` | Format shell scripts |
 | `sht` | `shellspec` | Run shell tests |
 
-`mup` runs `mise up` first. Once that succeeds, it refreshes skills and Pi resources, then uses Homebrew to install or upgrade the pinned oMLX runtime. Without Homebrew, it skips oMLX. Plain Mise installs and upgrades do not run these steps. `mup` does not download model weights or start oMLX.
+The `mup` alias resolves the Mise task from `$HOME`, so a project's Mise config does not select the updater. The task runs `mise up` from `$HOME` without changing your shell's directory. Once that succeeds, it refreshes skills and Pi resources, then uses Homebrew to install or upgrade the pinned oMLX runtime. Without Homebrew, it skips oMLX. Plain Mise installs and upgrades do not run these steps. `mup` does not download model weights or start oMLX.
 
 Aliases for optional tools are defined only when the command is installed. Mise is the macOS bootstrap layer, using its Homebrew-compatible backend for host packages and its native short commands such as `mise i`, `mise r`, and `mise x` for versioned developer tools.
 

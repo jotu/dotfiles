@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const configDir = join(root, "dot_config/mise/conf.d");
 const fixture = JSON.parse(readFileSync(join(root, "tests/fixtures/chezmoi-data.json"), "utf8"));
 
-function renderedTask(work, taskName = "tools:update") {
+function renderedTask(work, taskName = "mup") {
   const data = JSON.stringify({ ...fixture, chezmoi: { os: "darwin", arch: "arm64" }, work: { ...fixture.work, enable: work } });
   const tasks = [];
   for (const name of readdirSync(configDir).filter((name) => name.endsWith(".toml.tmpl"))) {
@@ -26,15 +26,17 @@ function runTask(task, failAt, brewAvailable = true) {
   const dir = mkdtempSync(join(tmpdir(), "tools-update-test-"));
   try {
     const log = join(dir, "log");
+    const home = join(dir, "test home");
+    mkdirSync(home);
     writeFileSync(log, "");
-    writeFileSync(join(dir, "mise"), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$FAKE_LOG"\n[ "$*" != "$FAIL_AT" ]\n', { mode: 0o755 });
+    writeFileSync(join(dir, "mise"), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$FAKE_LOG"\n[ "$PWD" -ef "$HOME" ] && [ "$*" != "$FAIL_AT" ]\n', { mode: 0o755 });
     if (brewAvailable) writeFileSync(join(dir, "brew"), "#!/bin/sh\nexit 99\n", { mode: 0o755 });
     assert.ok(!task.depends?.length && !task.depends_post?.length, "orchestration must not use parallel dependencies");
     const commands = Array.isArray(task.run) ? task.run : [task.run];
     assert.ok(commands.every((command) => typeof command === "string"), "task must have executable run commands");
     let status = 0;
     for (const command of commands) {
-      const result = spawnSync("bash", ["-e", "-c", command], { cwd: dir, env: { ...process.env, HOME: dir, PATH: `${dir}:/usr/bin:/bin`, FAKE_LOG: log, FAIL_AT: failAt ?? "" }, encoding: "utf8" });
+      const result = spawnSync("bash", ["-e", "-c", command], { cwd: dir, env: { HOME: home, PATH: `${dir}:/usr/bin:/bin`, FAKE_LOG: log, FAIL_AT: failAt ?? "" }, encoding: "utf8" });
       assert.ifError(result.error);
       status = result.status;
       if (status !== 0) break;
@@ -45,8 +47,29 @@ function runTask(task, failAt, brewAvailable = true) {
   }
 }
 
+test("mup alias selects the task from home without changing the caller directory", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mup-alias-test-"));
+  try {
+    const home = join(dir, "test home");
+    mkdirSync(home);
+    const aliases = join(dir, "aliases");
+    const data = JSON.stringify({ ...fixture, chezmoi: { os: "darwin", arch: "arm64" }, work: { ...fixture.work, enable: false } });
+    writeFileSync(aliases, execFileSync("chezmoi", ["--config", "/dev/null", "--config-format", "toml", "execute-template", "--source", root, "--override-data", data, "--file", join(root, "dot_config/shell/aliases.tmpl")]));
+    writeFileSync(join(dir, "mise"), "#!/bin/sh\nexit 99\n", { mode: 0o755 });
+    writeFileSync(join(dir, "mise-github"), '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 });
+    const result = spawnSync("bash", ["-e", "-O", "expand_aliases", "-c", 'source "$1"\nmup\nprintf "%s\\n" "$PWD"', "bash", aliases], {
+      cwd: dir, env: { HOME: home, PATH: `${dir}:/usr/bin:/bin` }, encoding: "utf8",
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split("\n"), ["-C", home, "run", "mup", realpathSync(dir)]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 for (const work of [false, true]) {
-  test(`tools:update orders refreshes and stops on failure (${work ? "work" : "personal"})`, () => {
+  test(`mup runs from home, orders refreshes, and stops on failure (${work ? "work" : "personal"})`, () => {
     const task = renderedTask(work);
     const expected = ["up", "run pi:matt:skills:refresh", "run pi:socratic-tutor:refresh", ...(work ? ["run we:skills:update"] : []), "run pi:subagent:sync", "run pi:smart-zone:update", "run omlx:install"];
     assert.deepEqual(runTask(task), { status: 0, calls: expected });

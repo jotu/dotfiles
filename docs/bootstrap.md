@@ -51,7 +51,7 @@ Keep the packages updated with Mise:
 
 ```bash
 mise exec -- mise bootstrap packages upgrade
-mise-github up
+mup
 ```
 
 ## oMLX and Mise
