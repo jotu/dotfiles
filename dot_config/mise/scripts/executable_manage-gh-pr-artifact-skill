@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Reconcile the pinned GitHub PR artifact skill in the shared Pi skill catalog.
+set -euo pipefail
+: "${HOME:?HOME is required}"
+
+# Review upstream changes before advancing this immutable reference.
+ref=4d2c0cffbbb75bebfdbffcadb982317dca84adf9
+source_repo="https://github.com/github/gh-pr-artifact/tree/$ref"
+cli=(npx --yes skills@1.10.1)
+skill=gh-pr-artifact
+
+if ! command -v pi >/dev/null 2>&1; then
+  printf 'Skipping PR artifact skill: pi is not installed.\n' >&2
+  exit 0
+fi
+command -v npx >/dev/null 2>&1 || { echo 'ERROR: npx is required' >&2; exit 1; }
+command -v node >/dev/null 2>&1 || { echo 'ERROR: node is required' >&2; exit 1; }
+if ! json=$("${cli[@]}" list --global --agent pi --json 2>/dev/null); then
+  echo 'ERROR: unable to inspect globally installed Pi skills' >&2
+  exit 1
+fi
+if ! state=$(printf '%s' "$json" | node -e '
+  const fs = require("fs");
+  const skills = JSON.parse(fs.readFileSync(0, "utf8"));
+  if (!Array.isArray(skills)) throw new Error("Expected a skills array");
+  const matches = skills.filter(s => s && s.name === "gh-pr-artifact");
+  function valid(value) {
+    if (value === "github/gh-pr-artifact") return true;
+    try {
+      const u = new URL(value);
+      return u.protocol === "https:" && u.hostname === "github.com" &&
+        /^\/github\/gh-pr-artifact(?:\.git|\/tree\/[0-9a-f]{40})?\/?$/i.test(u.pathname);
+    } catch { return false; }
+  }
+  console.log(matches.length === 0 ? "missing" : matches.every(s => {
+    const sources = [s.source, s.sourceUrl].filter(Boolean);
+    return sources.length > 0 && sources.every(valid);
+  }) ? "installed" : "conflict");
+'); then
+  echo 'ERROR: unable to parse globally installed Pi skills' >&2
+  exit 1
+fi
+if [ "$state" = missing ] && { [ -e "$HOME/.agents/skills/$skill" ] || [ -L "$HOME/.agents/skills/$skill" ]; }; then
+  state=conflict
+fi
+case "${1:-}" in
+  check) printf '%-35s %s\n' "$skill" "$state" ;;
+  install|refresh)
+    if [ "$state" = missing ] || { [ "$state" = installed ] && { [ "$1" = refresh ] || [ "${MISE_INSTALLED_TOOLS:-[]}" != '[]' ]; }; }; then
+      "${cli[@]}" add "$source_repo" --skill "$skill" --agent pi --global --yes
+    else
+      printf 'Keeping or skipping %s: %s\n' "$skill" "$state"
+    fi ;;
+  update)
+    if [ "$state" = installed ]; then
+      "${cli[@]}" add "$source_repo" --skill "$skill" --agent pi --global --yes
+    else
+      printf 'Skipping missing or unverified %s: %s\n' "$skill" "$state"
+    fi ;;
+  *) printf 'Usage: %s {check|install|refresh|update}\n' "$0" >&2; exit 2 ;;
+esac

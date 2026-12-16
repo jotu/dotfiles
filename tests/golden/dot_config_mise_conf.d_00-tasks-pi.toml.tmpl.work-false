@@ -6,6 +6,7 @@ run = '''
   mise up
   mise run pi:matt:skills:refresh
   mise run pi:socratic-tutor:refresh
+  mise run pi:gh-pr-artifact:refresh
   mise run pi:subagent:sync
   mise run pi:smart-zone:update
   if command -v brew >/dev/null 2>&1; then
@@ -83,9 +84,26 @@ run = "bash \"$HOME/.config/mise/scripts/manage-socratic-tutor-skill\" refresh"
 description = "Refresh the shared Socratic tutor skill"
 run = "bash \"$HOME/.config/mise/scripts/manage-socratic-tutor-skill\" update"
 
+[tasks."pi:gh-pr-artifact:check"]
+description = "Check the shared GitHub PR artifact skill"
+run = "bash \"$HOME/.config/mise/scripts/manage-gh-pr-artifact-skill\" check"
+
+[tasks."pi:gh-pr-artifact:install"]
+description = "Install or reconcile the shared GitHub PR artifact skill"
+run = "bash \"$HOME/.config/mise/scripts/manage-gh-pr-artifact-skill\" install"
+
+[tasks."pi:gh-pr-artifact:refresh"]
+description = "Install or refresh the verified GitHub PR artifact skill"
+run = "bash \"$HOME/.config/mise/scripts/manage-gh-pr-artifact-skill\" refresh"
+
+[tasks."pi:gh-pr-artifact:update"]
+description = "Refresh the shared GitHub PR artifact skill"
+run = "bash \"$HOME/.config/mise/scripts/manage-gh-pr-artifact-skill\" update"
+
 [tasks."pi:shared-skills:install"]
-description = "Install missing shared Pi skills (Matt and Socratic tutor)"
+description = "Install missing shared Pi skills"
 run = '''
   mise run pi:matt:skills:install
   mise run pi:socratic-tutor:install
+  mise run pi:gh-pr-artifact:install
 '''

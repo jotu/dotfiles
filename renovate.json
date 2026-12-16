@@ -133,7 +133,7 @@
       "customType": "regex",
       "description": "Update the pinned skills CLI in Pi skill management scripts",
       "managerFilePatterns": [
-        "/^dot_config\\/mise\\/scripts\\/executable_manage-(?:matt-pi-skills\\.tmpl|socratic-tutor-skill)$/"
+        "/^dot_config\\/mise\\/scripts\\/executable_manage-(?:matt-pi-skills\\.tmpl|socratic-tutor-skill|gh-pr-artifact-skill)$/"
       ],
       "matchStrings": ["skills@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       "depNameTemplate": "skills",

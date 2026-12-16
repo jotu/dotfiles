@@ -47,14 +47,14 @@ test("Pi has an explicit non-automerge grouping rule", () => {
   assert.equal(rules[0].automerge, false);
 });
 
-test("Renovate tracks Yarn Berry and both skill CLI pins", async () => {
+test("Renovate tracks Yarn Berry and all skill CLI pins", async () => {
   const yarn = config.customManagers.find((manager) => manager.description === "Update Yarn's exact mise version pin");
   assert.equal(yarn.packageNameTemplate, "@yarnpkg/cli-dist");
   assert.equal(yarn.datasourceTemplate, "npm");
   assert.equal([...template.matchAll(new RegExp(yarn.matchStrings[0], "g"))].length, 1);
 
   const skills = config.customManagers.find((manager) => manager.depNameTemplate === "skills");
-  for (const path of ["dot_config/mise/scripts/executable_manage-matt-pi-skills.tmpl", "dot_config/mise/scripts/executable_manage-socratic-tutor-skill"]) {
+  for (const path of ["dot_config/mise/scripts/executable_manage-matt-pi-skills.tmpl", "dot_config/mise/scripts/executable_manage-socratic-tutor-skill", "dot_config/mise/scripts/executable_manage-gh-pr-artifact-skill"]) {
     assert.ok(skills.managerFilePatterns.some((pattern) => new RegExp(pattern.slice(1, -1)).test(path)), `${path} is tracked`);
     const source = await readFile(new URL(`../${path}`, import.meta.url), "utf8");
     assert.equal([...source.matchAll(new RegExp(skills.matchStrings[0], "g"))].length, 1);

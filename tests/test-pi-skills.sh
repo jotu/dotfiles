@@ -219,4 +219,32 @@ mkdir -p "$tmp_dir/home/.agents/skills/socratic-tutor"
 socratic_run install
 test ! -s "$tmp_dir/skills.log"
 
+artifact_script="$repo_root/dot_config/mise/scripts/executable_manage-gh-pr-artifact-skill"
+artifact_run() {
+  FAKE_LOG="$tmp_dir/skills.log" PATH="$tmp_dir/bin:$PATH" HOME="$tmp_dir/home" \
+    FAKE_SKILLS_JSON="${FAKE_SKILLS_JSON:-[]}" MISE_INSTALLED_TOOLS="${MISE_INSTALLED_TOOLS:-[]}" \
+    bash "$artifact_script" "$1"
+}
+: >"$tmp_dir/skills.log"
+artifact_run install
+grep -Fq ' --skill gh-pr-artifact --agent pi --global --yes' "$tmp_dir/skills.log"
+grep -Eq 'github\.com/github/gh-pr-artifact/tree/[0-9a-f]{40} ' "$tmp_dir/skills.log"
+: >"$tmp_dir/skills.log"
+FAKE_SKILLS_JSON='[{"name":"gh-pr-artifact","source":"github/gh-pr-artifact"}]' artifact_run install
+test ! -s "$tmp_dir/skills.log"
+FAKE_SKILLS_JSON='[{"name":"gh-pr-artifact","source":"github/gh-pr-artifact"}]' MISE_INSTALLED_TOOLS='[{"name":"node"}]' artifact_run install
+test -s "$tmp_dir/skills.log"
+: >"$tmp_dir/skills.log"
+FAKE_SKILLS_JSON='[{"name":"gh-pr-artifact","source":"github/gh-pr-artifact"}]' artifact_run refresh
+test -s "$tmp_dir/skills.log"
+: >"$tmp_dir/skills.log"
+FAKE_SKILLS_JSON='[{"name":"gh-pr-artifact","source":"github/gh-pr-artifact"}]' artifact_run update
+test -s "$tmp_dir/skills.log"
+: >"$tmp_dir/skills.log"
+FAKE_SKILLS_JSON='[{"name":"gh-pr-artifact","source":"github/gh-pr-artifact","sourceUrl":"https://github.com/other/skills"}]' artifact_run install
+test ! -s "$tmp_dir/skills.log"
+mkdir -p "$tmp_dir/home/.agents/skills/gh-pr-artifact"
+artifact_run install
+test ! -s "$tmp_dir/skills.log"
+
 printf 'Pi skill reconciliation checks passed.\n'
