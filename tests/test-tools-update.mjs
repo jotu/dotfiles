@@ -95,7 +95,7 @@ test("PR artifact extension reconciles the pinned source without replacing confl
 for (const work of [false, true]) {
   test(`mup runs from home, orders refreshes, and stops on failure (${work ? "work" : "personal"})`, () => {
     const task = renderedTask(work);
-    const expected = ["up", "run pi:matt:skills:refresh", "run pi:socratic-tutor:refresh", "run pi:gh-pr-artifact:refresh", ...(work ? ["run we:skills:update"] : []), "run pi:subagent:sync", "run pi:smart-zone:update", "run omlx:install"];
+    const expected = ["up", "run gh:pr-artifact:install", "run pi:matt:skills:refresh", "run pi:socratic-tutor:refresh", "run pi:gh-pr-artifact:refresh", ...(work ? ["run we:skills:update"] : []), "run pi:subagent:sync", "run pi:smart-zone:update", "run omlx:install"];
     assert.deepEqual(runTask(task), { status: 0, calls: expected });
     assert.deepEqual(runTask(task, undefined, false), { status: 0, calls: expected.slice(0, -1) });
     for (let i = 0; i < expected.length; i++) {

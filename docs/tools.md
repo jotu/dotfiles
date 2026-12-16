@@ -119,7 +119,7 @@ gh extension install dlvhdr/gh-dash --pin <version> --force
 
 ## GitHub PR artifacts
 
-Mise postinstall reconciles the pinned `github/gh-pr-artifact` extension. Run `mise run gh:pr-artifact:install` to reconcile it separately. The task leaves an extension from another source untouched. PR artifacts are a GitHub preview and require access to the preview. The shared Pi skill is managed separately; see [Pi setup](pi.md#skills).
+Mise postinstall and `mup` reconcile the pinned `github/gh-pr-artifact` extension, even when `mup` upgrades no tools. Run `mise run gh:pr-artifact:install` to reconcile it separately. The task leaves an extension from another source untouched. PR artifacts are a GitHub preview and require access to the preview. The shared Pi skill is managed separately; see [Pi setup](pi.md#skills).
 
 ## GitHub Actions dashboard
 

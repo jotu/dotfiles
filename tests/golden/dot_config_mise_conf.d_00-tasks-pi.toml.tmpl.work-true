@@ -4,6 +4,7 @@ run = '''
   set -e
   cd -- "${HOME:?Set HOME before running mup}"
   mise up
+  mise run gh:pr-artifact:install
   mise run pi:matt:skills:refresh
   mise run pi:socratic-tutor:refresh
   mise run pi:gh-pr-artifact:refresh
