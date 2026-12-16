@@ -11,6 +11,7 @@ OBSIDIAN_ATOMIC_NOTE_TEMPLATE = "5 - Templates/Atomic Note.md"
 postinstall = [
   { task = "gh:dash:install" },
   { task = "gh:enhance:install" },
+  { task = "gh:pr-artifact:install" },
 ]
 
 # Mise manages the macOS host package layer directly in the Apple Silicon

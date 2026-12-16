@@ -68,6 +68,30 @@ test("mup alias selects the task from home without changing the caller directory
   }
 });
 
+test("PR artifact extension reconciles the pinned source without replacing conflicts", () => {
+  const task = renderedTask(false, "gh:pr-artifact:install");
+  const dir = mkdtempSync(join(tmpdir(), "gh-artifact-test-"));
+  try {
+    const log = join(dir, "log");
+    writeFileSync(join(dir, "gh"), '#!/bin/sh\nif [ "$*" = "extension list" ]; then printf "%s\\n" "$FAKE_LIST"; exit "${LIST_STATUS:-0}"; fi\nprintf "%s\\n" "$*" >> "$FAKE_LOG"\nexit "${INSTALL_STATUS:-0}"\n', { mode: 0o755 });
+    const run = (list, extra = {}) => {
+      writeFileSync(log, "");
+      const result = spawnSync("bash", ["-e", "-c", task.run], { env: { HOME: dir, PATH: `${dir}:/usr/bin:/bin`, FAKE_LOG: log, FAKE_LIST: list, ...extra }, encoding: "utf8" });
+      assert.equal(result.status, 0, result.stderr);
+      return { calls: readFileSync(log, "utf8").trim(), stderr: result.stderr };
+    };
+    const expected = "extension install github/gh-pr-artifact --pin v0.5.1 --force";
+    assert.equal(run("").calls, expected);
+    assert.equal(run("gh pr-artifact github/gh-pr-artifact v0.4.0").calls, expected);
+    assert.equal(run("gh pr-artifact github/gh-pr-artifact v0.5.1").calls, expected);
+    assert.equal(run("gh pr-artifact other/gh-pr-artifact v1.0.0").calls, "");
+    assert.equal(run("", { LIST_STATUS: "1" }).calls, "");
+    assert.match(run("", { INSTALL_STATUS: "1" }).stderr, /WARNING/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 for (const work of [false, true]) {
   test(`mup runs from home, orders refreshes, and stops on failure (${work ? "work" : "personal"})`, () => {
     const task = renderedTask(work);

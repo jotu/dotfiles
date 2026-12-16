@@ -19,6 +19,27 @@ run = '''
   fi
 '''
 
+[tasks."gh:pr-artifact:install"]
+description = "Install or update the pinned gh-pr-artifact GitHub CLI extension"
+run = '''
+  set -eu
+
+  if ! command -v gh >/dev/null 2>&1; then
+    echo "Skipping gh-pr-artifact: gh is not installed" >&2
+    exit 0
+  fi
+
+  installed=$(NO_COLOR=1 gh extension list 2>/dev/null) || { echo "WARNING: cannot inspect gh extensions; skipping gh-pr-artifact" >&2; exit 0; }
+  installed_source=$(printf '%s\n' "$installed" | awk '$1 == "gh" && $2 == "pr-artifact" { print $3; exit }')
+  if [ -n "$installed_source" ] && [ "$installed_source" != "github/gh-pr-artifact" ]; then
+    echo "WARNING: another gh-pr-artifact extension is installed; leaving it untouched" >&2
+    exit 0
+  fi
+  if ! gh extension install github/gh-pr-artifact --pin v0.5.1 --force; then
+    echo "WARNING: gh-pr-artifact was not installed; log in to the active gh profile and run mise run gh:pr-artifact:install" >&2
+  fi
+'''
+
 [tasks."gh:enhance:install"]
 description = "Install or update the gh-enhance GitHub CLI extension"
 run = '''

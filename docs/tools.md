@@ -117,6 +117,10 @@ On a machine without the managed setup, install `gh` with the platform package m
 gh extension install dlvhdr/gh-dash --pin <version> --force
 ```
 
+## GitHub PR artifacts
+
+Mise postinstall reconciles the pinned `github/gh-pr-artifact` extension. Run `mise run gh:pr-artifact:install` to reconcile it separately. The task leaves an extension from another source untouched. PR artifacts are a GitHub preview and require access to the preview. The shared Pi skill is managed separately; see [Pi setup](pi.md#skills).
+
 ## GitHub Actions dashboard
 
 Mise postinstall installs the stable `gh-enhance` GitHub CLI extension. The stable and insiders repositories are alternatives, not extensions to install together; use the insiders repository only if you are enrolled in the insiders program.
