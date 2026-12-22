@@ -1,0 +1,17 @@
+{{- /* Shared foreground startup for the work task and consented review lifecycle. */ -}}
+{{- $work := includeTemplate "omlx-work.json" . | fromJson -}}
+set -eu
+base="$HOME/.omlx-o11y"
+marker="$base/models/{{ $work.model }}/.omlx-revision"
+if ! command -v omlx >/dev/null 2>&1; then
+  echo "ERROR: oMLX is not installed; run: mise run omlx:install" >&2
+  exit 1
+fi
+if [ ! -f "$marker" ] || [ "$(cat "$marker")" != '{{ $work.revision }}' ]; then
+  echo "ERROR: work model is missing or not at the pinned revision; run: mise run omlx:model:install" >&2
+  exit 1
+fi
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1
+exec omlx serve --base-path "$base" --model-dir "$base/models" \
+  --host 127.0.0.1 --port 8000 --headless --max-concurrent-requests 1 \
+  --memory-guard balanced --no-cache

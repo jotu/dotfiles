@@ -1,0 +1,37 @@
+{{- /* Give local-only subagents the managed model catalog, never host credentials. */ -}}
+{{- $catalog := includeTemplate "pi-models.json.tmpl" . | fromJson -}}
+import * as fs from "node:fs";
+import * as path from "node:path";
+
+export const LOCAL_ONLY_PROTOCOL = 1;
+const provider = {{ $catalog.providers.omlx | toPrettyJson }};
+
+export function prepareLocalAgent(root: string, model: string | undefined, systemPrompt: string, task: string) {
+  const selected = provider.models.find((entry) => model === `omlx/${entry.id}`);
+  if (!selected || new URL(provider.baseUrl).hostname !== "127.0.0.1") {
+    throw new Error("Local-only dispatch requires an exact managed oMLX model on loopback.");
+  }
+  // UTF-8 bytes are a conservative proxy, not an exact tokenizer measurement.
+  const promptBytes = Buffer.byteLength(systemPrompt + `Task: ${task}`, "utf8");
+  if (Buffer.byteLength(task, "utf8") > 4096 || promptBytes > selected.contextWindow - selected.maxTokens - 1024) {
+    throw new Error("Local-only prompt exceeds its byte budget; select a smaller complete slice.");
+  }
+  const agentDir = path.join(root, "agent");
+  fs.mkdirSync(agentDir, { mode: 0o700 });
+  const settings = {
+    defaultProvider: "omlx", defaultModel: selected.id, enabledModels: [model],
+    defaultThinkingLevel: "off", defaultTools: [], packages: [], cacheWarming: "off",
+    compaction: { enabled: false }, retry: { enabled: false },
+  };
+  for (const [file, value] of Object.entries({ "models.json": { providers: { omlx: provider } }, "settings.json": settings })) {
+    fs.writeFileSync(path.join(agentDir, file), JSON.stringify(value), { mode: 0o600 });
+  }
+  return {
+    cwd: root,
+    args: ["--agent-dir", agentDir, "--no-tools", "--no-extensions", "--no-mcp", "--no-skills",
+      "--no-prompt-templates", "--no-context-files", "--no-themes", "--offline", "--thinking", "off"],
+    // Allowlist environment values: no provider credentials, proxies, or runtime hooks.
+    env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: root, TMPDIR: root,
+      PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1", NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" },
+  };
+}

@@ -1,0 +1,80 @@
+{{- /* Work-only lifecycle; rendered startup shares the foreground oMLX task. */ -}}
+{{- $work := includeTemplate "omlx-work.json" . | fromJson -}}
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+import { createReviewServer } from "./runtime.mjs";
+
+type Review = { active: boolean; controller: AbortController; server: ReturnType<typeof createReviewServer> };
+
+// The injectable configuration describes OS boundaries for offline tests. Tool
+// arguments cannot choose a model, endpoint, command, environment, or budget.
+export function registerObservabilityLocal(pi: ExtensionAPI, config: Parameters<typeof createReviewServer>[0]): void {
+  let review: Review | undefined;
+  let generation = 0;
+  let notify = (_message: string) => {};
+  async function closeReview(): Promise<number> {
+    const ticket = ++generation;
+    const current = review;
+    if (current) {
+      current.active = false;
+      current.controller.abort();
+      await current.server.stop();
+      if (review === current) review = undefined;
+    }
+    return ticket;
+  }
+  pi.on("input", async (event) => {
+    const ticket = await closeReview();
+    if (ticket !== generation || !["interactive", "rpc"].includes(event.source) || !/^\/skill:observability-review(?: |$)/.test(event.text)) return;
+    const current: Review = {
+      active: true, controller: new AbortController(),
+      server: createReviewServer({ ...config, onFailure: (reason: string) => {
+        if (review !== current) return;
+        notify(reason);
+        void closeReview().catch(() => notify("Owned shutdown unconfirmed; inspect manually before retrying"));
+      } }),
+    };
+    review = current;
+  });
+  // agent_end can precede retries/compaction; only final settlement closes it.
+  pi.on("agent_settled", async () => { await closeReview(); });
+  pi.on("session_tree", async () => { await closeReview(); });
+  pi.on("session_shutdown", async () => { await closeReview(); });
+  pi.registerTool({
+    name: "observability_server",
+    label: "Observability server",
+    description: "Ensure the managed local Grafana server during an explicit /skill:observability-review, asking before each owned start; stop only this review's server.",
+    parameters: Type.Object({ action: Type.Union([Type.Literal("ensure"), Type.Literal("stop")]) }, { additionalProperties: false }),
+    async execute(_id, params, signal, _update, ctx) {
+      if (Object.keys(params).some((key) => key !== "action")) throw new Error("Only an action is accepted");
+      if (params.action === "stop") {
+        await closeReview();
+        return { content: [{ type: "text" as const, text: "Review closed; any owned server stopped. Pre-existing servers unchanged." }], details: { mode: "closed" } };
+      }
+      if (params.action !== "ensure") throw new Error("Unknown lifecycle action");
+      const current = review;
+      if (!current?.active) throw new Error("No active explicit /skill:observability-review request");
+      notify = (message) => {
+        try { if (ctx.hasUI) ctx.ui.notify(message, "warning"); }
+        catch { /* Notification failure must not retain permission or prevent cleanup. */ }
+      };
+      const combined = signal ? AbortSignal.any([signal, current.controller.signal]) : current.controller.signal;
+      const result = await current.server.ensure({ signal: combined, confirm: async (_memory, confirmationSignal) => {
+        if (!ctx.hasUI) throw new Error("Interactive confirmation unavailable; start the managed server manually");
+        return ctx.ui.confirm("Start Grafana specialist for this review?",
+          "Keep it warm across review slices, then stop only the server this review starts. Stop above 256 MiB new swap, below 2 GiB available RAM or 10% pressure-free, or after 30 minutes. No downloads or settings changes.",
+          { signal: confirmationSignal, timeout: 60000 });
+      } });
+      if (review !== current || !current.active || combined.aborted) throw new Error("Review request cancelled");
+      return { content: [{ type: "text" as const, text: `${result.mode}: ${result.model}. Existing servers remain user-owned.` }], details: result };
+    },
+  });
+}
+
+export default function observabilityLocal(pi: ExtensionAPI): void {
+  registerObservabilityLocal(pi, {
+    model: {{ $work.model | toJson }},
+    revision: {{ $work.revision | toJson }},
+    startScript: {{ includeTemplate "omlx-work-start.sh.tmpl" . | toJson }},
+  });
+}

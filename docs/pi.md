@@ -42,12 +42,38 @@ Managed extensions live in `dot_pi/agent/extensions/`. Prefer Node.js built-ins 
 
 Chezmoi installs Pi's bundled `subagent` extension if none exists, and never replaces an existing directory. `mup` runs the sync after upgrading tools; review the update and local changes first.
 
-`mise run pi:subagent:sync` copies the bundled tree (including example agents and prompts) into place. It records a content hash and stops, changing nothing, when a recorded installed copy no longer matches it. An existing copy without a manifest can be replaced, with a backup. Inspect the edits, then rerun with `PI_SUBAGENT_SYNC_FORCE=1` to replace them. Each replacement keeps the previous copy under `~/.pi/agent/backups/subagent/`, outside Pi's discovery path; delete old backups yourself. Both `mup` and manual sync resolve the exact Pi version pinned in the managed global Mise base configuration, outside the project directory. The version must already be installed and contain the bundled source; sync never installs it or falls back to a project-pinned Pi or a `pi` on `PATH`. The sync is not atomic against later filesystem failures or concurrent runs.
+`mise run pi:subagent:sync` stages the bundled tree (including example agents and prompts), applies the managed isolation patch without fuzz, and copies its rendered helper before installing. Missing support files or an incompatible upstream source stop the sync before the installed extension changes. It records a content hash and stops, changing nothing, when a recorded installed copy no longer matches it. An existing copy without a manifest can be replaced, with a backup. Inspect the edits, then rerun with `PI_SUBAGENT_SYNC_FORCE=1` to replace them. Each replacement keeps the previous copy under `~/.pi/agent/backups/subagent/`, outside Pi's discovery path; delete old backups yourself. Both `mup` and manual sync resolve the exact Pi version pinned in the managed global Mise base configuration, outside the project directory. The version must already be installed and contain the bundled source; sync never installs it or falls back to a project-pinned Pi or a `pi` on `PATH`. The sync is not atomic against later filesystem failures or concurrent runs.
 
 - `scout`, `planner`, `reviewer`, and `worker` use the inherited model, so they work with any provider.
 - `security-auditor`, `test-engineer`, and `web-performance-auditor` have read-only access. Invoke only the one a task needs.
 - Prompt wrappers chain them: `/implement` (scout → planner → worker → verify, review, commit), `/scout-and-plan` (read-only), and `/implement-and-review` (worker → reviewer → worker). Use them only when the extra contexts help.
 - A subagent starts a separate Pi process, can override the model (including with a hosted one), and may load installed extensions. Check its configuration before delegating private content.
+
+### Observability review
+
+The work profile adds an experimental local specialist and an explicitly invoked skill:
+
+```text
+/skill:observability-review Check whether workload audit logs can reach Cloud.
+```
+
+The skill gathers one complete slice, delegates sequentially, and independently verifies claims. It loads the synthetic evaluation reference when testing routing accuracy. The model did not pass routing checks; this workflow does not establish reliability or approve changes.
+
+The specialist sets `localOnly: true`. The patched dispatcher creates a temporary home and agent directory from the managed loopback model catalog, with an allowlisted environment. It disables tools, extensions, MCP, skill and context loading, compaction, retries, and cache warming. It replaces the coding prompt, bounds the packet to 4,096 UTF-8 bytes with context headroom, stops for unsupported models, and reports truncated output as inconclusive. The child receives supplied evidence and constraints; the coordinator enforces repository guidance. This uses process configuration, not an OS sandbox or a network security boundary. Returning findings to a hosted coordinator crosses the local privacy boundary.
+
+The Apple Silicon work profile also adds `observability-local/`, an extension with the `observability_server` tool. An explicit skill invocation enables it for that review. It reuses an existing exact-model loopback server without owning or stopping it. For an absent server, an interactive confirmation asks before each start; headless reviews must start it separately. The extension keeps its server warm across slices and stops it on explicit closure, final `agent_settled` (not intermediate `agent_end`), cancellation, new input, tree navigation, or session shutdown. A separate supervisor handles coordinator IPC disconnect and signals its own child through the spawned process handle. Inputs the input handler sees revoke the review; slash commands can bypass that handler.
+
+Owned startup requires the pinned checkpoint, safe model settings, and checkpoint size plus 4 GiB available RAM. Missing macOS metrics block startup or stop an owned run. The supervisor samples free plus inactive RAM, swap growth, and memory-pressure free percentage: it stops below 2 GiB available, above 256 MiB new swap, below 10% pressure-free, or after 30 minutes. Sampled safeguards can overshoot and enforce no OS quotas. Existing servers remain untouched. Terminating the supervisor itself can prevent cleanup; inspect manually when shutdown does not confirm. The extension and `omlx:start` share one foreground startup template; lifecycle startup runs without downloads, settings repair, model fallback, or project Mise configuration.
+
+Before enabling the workflow, review and apply the installer, its two `pi-subagent-local-only` support files, and all three `observability-local/` files together with the skill and agent. Then explicitly sync the dispatcher and reload Pi. Applying the skill alone does not update an existing dispatcher; the skill stops without compatible support. Setup, deployment, and runtime tuning remain separate approved actions; see [oMLX](omlx.md).
+
+The installer test runs the fixture checks. With an explicitly reviewed installed Pi package, also run the opt-in compatibility checks:
+
+```bash
+PI_SUBAGENT_TEST_SDK=<reviewed-package-directory> node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/test-pi-observability-review.mjs
+```
+
+Those checks patch a temporary upstream copy, test dispatch with a fake child, and run a private Pi process against a synthetic loopback endpoint. They use no live inference or inherited credentials. `mise run test:pi:observability` also tests lifecycle consent and events through the registered tool, plus real subprocess shutdown and disconnect against synthetic servers and macOS-command fixtures. Native oMLX startup and installed UI event delivery still need a separately approved smoke test.
 
 ## MCP
 

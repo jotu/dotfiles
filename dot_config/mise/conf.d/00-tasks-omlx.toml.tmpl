@@ -1,6 +1,7 @@
 {{- /* Mise tasks for the local oMLX server and pinned models (profile-specific). */ -}}
-{{- $workModel := "o11y-1-flash-4bit-mlx" -}}
-{{- $workRevision := "28a2e2a8da91ef9740e23aec9a69aa82a66ed8df" -}}
+{{- $work := includeTemplate "omlx-work.json" . | fromJson -}}
+{{- $workModel := $work.model -}}
+{{- $workRevision := $work.revision -}}
 [tasks."omlx:model:install"]
 {{- if .work.enable }}
 description = "Download and verify the pinned work model ({{ $workModel }})"
@@ -20,7 +21,7 @@ run = '''
     echo "ERROR: unknown work oMLX model '$model_id'; use {{ $workModel }}" >&2
     exit 1
   fi
-  model_repo="manojm321/o11y-1-flash-4bit-mlx"
+  model_repo="{{ $work.repository }}"
   model_revision="{{ $workRevision }}"
   required_files="config.json generation_config.json model.safetensors.index.json model-00001-of-00003.safetensors model-00002-of-00003.safetensors model-00003-of-00003.safetensors tokenizer.json tokenizer_config.json chat_template.jinja vocab.json preprocessor_config.json processor_config.json video_preprocessor_config.json"
   models_dir="$HOME/.omlx-o11y/models"
@@ -170,7 +171,7 @@ run = '''
   # Homebrew directly. The tap is pinned to a commit and the formula pins its
   # release tarball by SHA-256. Review the formula before advancing the pin.
   tap="jundot/omlx"
-  tap_commit="3cd3ec7c1d8fa3ab833a22b1be8cc2b0b028db76"
+  tap_commit="50ab73a47740fe4a71ceb3f3af966884b8b8753a"
 
   if ! command -v brew >/dev/null 2>&1; then
     echo "ERROR: Homebrew is not installed" >&2
@@ -213,21 +214,7 @@ run = '''
 {{- if .work.enable }}
 description = "Serve the work oMLX model on loopback in the foreground"
 run = '''
-  set -eu
-  base="$HOME/.omlx-o11y"
-  marker="$base/models/{{ $workModel }}/.omlx-revision"
-  if ! command -v omlx >/dev/null 2>&1; then
-    echo "ERROR: oMLX is not installed; run: mise run omlx:install" >&2
-    exit 1
-  fi
-  if [ ! -f "$marker" ] || [ "$(cat "$marker")" != '{{ $workRevision }}' ]; then
-    echo "ERROR: work model is missing or not at the pinned revision; run: mise run omlx:model:install" >&2
-    exit 1
-  fi
-  export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1
-  exec omlx serve --base-path "$base" --model-dir "$base/models" \
-    --host 127.0.0.1 --port 8000 --headless --max-concurrent-requests 1 \
-    --memory-guard safe --no-cache
+{{ includeTemplate "omlx-work-start.sh.tmpl" . | trimSuffix "\n" | indent 2 }}
 '''
 {{- else }}
 description = "Start the local oMLX OpenAI-compatible server"

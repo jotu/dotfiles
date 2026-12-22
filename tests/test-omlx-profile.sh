@@ -44,13 +44,17 @@ for profile in 'darwin false' 'darwin true'; do
       fi
       printf '%s\n' 28a2e2a8da91ef9740e23aec9a69aa82a66ed8df >"$tmp_dir/work/.omlx-o11y/models/o11y-1-flash-4bit-mlx/.omlx-revision"
       args=$(HOME="$tmp_dir/work" PATH="$tmp_dir/bin:/usr/bin:/bin" sh "$tmp_dir/start.sh")
-      [[ "$args" == "serve --base-path $tmp_dir/work/.omlx-o11y --model-dir $tmp_dir/work/.omlx-o11y/models --host 127.0.0.1 --port 8000 --headless --max-concurrent-requests 1 --memory-guard safe --no-cache" ]]
+      # Explicit failure also works with macOS Bash 3.2's limited errexit.
+      [[ "$args" == "serve --base-path $tmp_dir/work/.omlx-o11y --model-dir $tmp_dir/work/.omlx-o11y/models --host 127.0.0.1 --port 8000 --headless --max-concurrent-requests 1 --memory-guard balanced --no-cache" ]] || {
+        echo 'Work start must keep loopback, one request, balanced guard, and disabled caches.' >&2; exit 1
+      }
       printf '%s' '{"version":3,"models":{"other":{"custom":"keep"},"o11y-1-flash-4bit-mlx":{"external_engine":"splash","trust_remote_code":true}}}' |
         chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" --with-stdin --override-data "$data" \
           --file "$repo_root/dot_omlx-o11y/modify_private_model_settings.json" >"$tmp_dir/work-model-settings.json"
       jq -e '.models.other.custom == "keep" and (.models["o11y-1-flash-4bit-mlx"] | .max_context_window == 8192 and .max_tokens == 1024 and .enable_thinking == false and .trust_remote_code == false and has("external_engine") and .external_engine == null)' "$tmp_dir/work-model-settings.json" >/dev/null
       jq -e '.defaultProvider == "openai-codex" and .defaultModel == "gpt-6.1-terra" and ([.enabledModels[] | select(startswith("omlx/"))] | length == 0)' "$tmp_dir/settings.json" >/dev/null
     else
+      jq -e '.tasks."omlx:start".run | contains("omlx start") and (contains("--memory-guard") | not) and (contains("--no-cache") | not)' "$tmp_dir/base.json" >/dev/null
       jq -e '.tasks | has("omlx:restart") and (."omlx:model:install".usage | contains("qwen3.5-9b-4bit"))' "$tmp_dir/base.json" >/dev/null
       grep -Fxq '.omlx-o11y/' "$tmp_dir/ignore"
       jq -e '[.providers.omlx.models[].id] == ["qwen3.5-9b-4bit", "qwen3.5-4b-4bit", "gpt-oss-20b-mxfp4-q4", "Qwen4-35B-A3B-3bit-text"]' "$tmp_dir/models.json" >/dev/null

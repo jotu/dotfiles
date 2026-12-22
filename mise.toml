@@ -53,6 +53,10 @@ run = "node --test tests/test-tools-update.mjs"
 description = "Test Renovate's Pi version extraction contract offline"
 run = "node --test tests/test-pi-renovate.mjs"
 
+[tasks."test:pi:observability"]
+description = "Test isolated observability dispatch and owned server lifecycle offline"
+run = "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/test-pi-observability-review.mjs tests/test-pi-observability-lifecycle.mjs"
+
 [tasks."test:pi:obsidian-learning"]
 description = "Test Pi learning-capture authorization and cancellation"
 run = "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/test-pi-obsidian-learning.mjs"
@@ -107,6 +111,7 @@ depends = [
   "test:pi:skills",
   "test:pi:subagent-installer",
   "test:pi:renovate",
+  "test:pi:observability",
   "test:tools:update",
   "test:pi:obsidian-learning",
   "test:pi:safety-gate",

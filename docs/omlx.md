@@ -17,9 +17,22 @@ In another terminal, opt in explicitly:
 pi --model omlx/o11y-1-flash-4bit-mlx --no-tools
 ```
 
-The work server listens on loopback and runs without Splash or a login item. Other local processes can reach the endpoint. The managed model settings disable remote code and cap context at 8,192 tokens and output at 1,024 tokens. Stop and rerun the server after changing the model or settings.
+The work server listens on loopback and runs without Splash or a login item. Other local processes can reach the endpoint. Work startup selects the `balanced` memory guard, disables caches, and allows one concurrent request. Personal startup stays unchanged. The managed model settings disable remote code and cap context at 8,192 tokens and output at 1,024 tokens. Stop and rerun the server after changing the model or settings.
 
-On an M1 Pro with 32 GiB and oMLX 0.8.5, the checkpoint passed a short Pi completion, one mock tool round-trip, and one synthetic PromQL question. After loading, the short PromQL answer took about 15 seconds to start streaming. System swap reached about 4.3 GiB. Keep requests short; these checks did not cover long contexts, live Grafana, or the Homebrew runtime build.
+### Measured work baseline
+
+On an M1 Pro with 32 GiB and oMLX 0.8.6rc2, an initial cold-load test crossed its absolute 1 GiB swap stop limit before completing a request. After closing Firefox, a retry started with 23.15 GiB available and 1,328 MiB of retained swap. The approved retry used three stop conditions: more than 256 MiB of new swap growth, less than 2 GiB available, or memory-pressure free percentage below 10%. These benchmark stop conditions do not run as part of `omlx:start`.
+
+The retry completed with no sampled swap growth. Samples showed minima of 5.55 GiB available RAM and 35% memory-pressure free percentage. Server readiness took 10.70 seconds. Thinking stayed off, temperature stayed at zero, and input cache hits stayed at zero.
+
+| Request | First content | Total | Check |
+| --- | --- | --- | --- |
+| PromQL, cold model | 13.18 s | 14.46 s | Correct rate expression |
+| Same PromQL, warm model | 1.46 s | 2.75 s | Correct rate expression |
+| Six-record Alloy packet | 12.81 s | 73.81 s | 0/6 destination sets correct |
+| Same packet with filter-semantics reminder | 13.45 s | 65.92 s | 0/6 destination sets correct |
+
+Warm generation ran at about 10.6–10.8 tokens per second. The requests used at most 700 prompt tokens, not the full 8K context. The two Alloy responses completed without truncation but contradicted their destination summaries and exceeded the requested 200-word budget. The reminder stated that any matching filter condition drops the record; it did not repair the analysis. These model errors do not establish a routing defect in a deployment. Independently verify claims and keep the specialist experimental. The server stopped after testing.
 
 Keep `gcx` separate. For any later use, select a non-production context explicitly and use a Grafana identity with server-enforced read and query permissions. Do not expose write tools to the model.
 
@@ -86,7 +99,7 @@ On an M4 Mac with 24 GB, native oMLX 0.8.5 refused to load this model under the 
 
 ## Memory
 
-The sizes exclude runtime allocations and the KV cache, and the Pi context limit does not guarantee that the model and context fit in memory. Run one model at a time, watch memory pressure and swap, and stop if a model cannot fit. A 12 GB model once hit an approximately 6 GB dynamic ceiling and an HTTP 507 on the author's laptop. Chezmoi keeps the `aggressive` memory guard in `~/.omlx/settings.json` and patches only that key. Do not raise limits without checking available memory.
+The sizes exclude runtime allocations and the KV cache, and the Pi context limit does not guarantee that the model and context fit in memory. Run one model at a time, watch memory pressure and swap, and stop if a model cannot fit. A 12 GB model once hit an approximately 6 GB dynamic ceiling and an HTTP 507 on the author's laptop. Chezmoi keeps the personal profile's `aggressive` memory guard in `~/.omlx/settings.json` and patches that key. Work startup selects `balanced` through its task, without changing OS or Metal memory limits. Do not raise limits without checking available memory.
 
 ## Performance and quality
 

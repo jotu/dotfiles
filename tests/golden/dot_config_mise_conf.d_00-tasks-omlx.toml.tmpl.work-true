@@ -132,7 +132,7 @@ run = '''
   # Homebrew directly. The tap is pinned to a commit and the formula pins its
   # release tarball by SHA-256. Review the formula before advancing the pin.
   tap="jundot/omlx"
-  tap_commit="3cd3ec7c1d8fa3ab833a22b1be8cc2b0b028db76"
+  tap_commit="50ab73a47740fe4a71ceb3f3af966884b8b8753a"
 
   if ! command -v brew >/dev/null 2>&1; then
     echo "ERROR: Homebrew is not installed" >&2
@@ -188,5 +188,5 @@ run = '''
   export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1
   exec omlx serve --base-path "$base" --model-dir "$base/models" \
     --host 127.0.0.1 --port 8000 --headless --max-concurrent-requests 1 \
-    --memory-guard safe --no-cache
+    --memory-guard balanced --no-cache
 '''

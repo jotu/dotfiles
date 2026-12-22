@@ -3,9 +3,16 @@
 set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-installer="$repo_root/dot_config/mise/scripts/executable_install-pi-subagent"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
+# Stage the managed support files just as a scoped Chezmoi apply would.
+mkdir -p "$tmp_dir/scripts"
+installer="$tmp_dir/scripts/install-pi-subagent"
+cp "$repo_root/dot_config/mise/scripts/executable_install-pi-subagent" "$installer"
+cp "$repo_root/dot_config/mise/scripts/pi-subagent-local-only.patch" "$tmp_dir/scripts/"
+chezmoi --config /dev/null --config-format toml execute-template --source "$repo_root" \
+  --override-data '{"work":{"enable":true}}' \
+  --file "$repo_root/dot_config/mise/scripts/pi-subagent-local-only.ts.tmpl" >"$tmp_dir/scripts/pi-subagent-local-only.ts"
 home="$tmp_dir/home"
 bin="$tmp_dir/bin"
 target="$home/.pi/agent/extensions/subagent"
@@ -14,6 +21,11 @@ mkdir -p "$home" "$bin"
 printf '#!/bin/sh\nexit 1\n' >"$bin/mise"
 printf '#!/bin/sh\nexit 0\n' >"$bin/pi"
 chmod +x "$bin/mise" "$bin/pi"
+# These tests exercise installer lifecycle with marker files, not TypeScript.
+# Real upstream compatibility and dispatch wiring have a separate offline check.
+printf '%s\n' '#!/bin/sh' 'grep -q prepareLocalAgent || exit 1' \
+  '[ "${FAKE_PATCH_FAIL:-0}" = 0 ]' >"$bin/patch"
+chmod +x "$bin/patch"
 
 make_source() {
   local directory="$1" marker="$2"
@@ -47,6 +59,21 @@ test "$(<"$target/index.ts")" = 'explicit index'
 test "$(<"$target/agents.ts")" = 'explicit agents'
 test "$(<"$target/lib/format.ts")" = 'support'
 test ! -e "$target/local.ts"
+cmp "$target/local-only.ts" "$tmp_dir/scripts/pi-subagent-local-only.ts"
+
+# Missing support or upstream patch drift must leave the installation intact.
+if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$root" FAKE_PATCH_FAIL=1 \
+  bash "$installer" >"$tmp_dir/patch-failed.log" 2>&1; then
+  echo 'A failed isolation patch must stop the sync' >&2; exit 1
+fi
+test "$(<"$target/index.ts")" = 'explicit index'
+mv "$tmp_dir/scripts/pi-subagent-local-only.ts" "$tmp_dir/helper-backup"
+if env -i HOME="$home" PATH="$bin:/usr/bin:/bin" MISE_TOOL_INSTALL_PATH="$root" \
+  bash "$installer" >"$tmp_dir/helper-missing.log" 2>&1; then
+  echo 'Missing isolation support must stop the sync' >&2; exit 1
+fi
+test "$(<"$target/index.ts")" = 'explicit index'
+mv "$tmp_dir/helper-backup" "$tmp_dir/scripts/pi-subagent-local-only.ts"
 
 # Missing or unreadable upstream content must not destroy the installed extension.
 incomplete="$tmp_dir/incomplete"
@@ -163,3 +190,4 @@ test "$(<"$target/index.ts")" = 'modern index'
 test "$(<"$target/agents.ts")" = 'modern agents'
 
 printf 'Pi subagent installer checks passed.\n'
+node --disable-warning=ExperimentalWarning --experimental-strip-types --test "$repo_root/tests/test-pi-observability-review.mjs"

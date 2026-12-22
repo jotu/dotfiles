@@ -1,0 +1,2 @@
+# Unified diff context prefixes are patch syntax, not source indentation.
+dot_config/mise/scripts/pi-subagent-local-only.patch whitespace=-blank-at-eol,-space-before-tab

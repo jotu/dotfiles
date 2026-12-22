@@ -1,0 +1,100 @@
+--- a/agents.ts
++++ b/agents.ts
+@@ -13,6 +13,7 @@
+ 	description: string;
+ 	tools?: string[];
+ 	model?: string;
++	localOnly?: boolean;
+ 	systemPrompt: string;
+ 	source: "user" | "project";
+ 	filePath: string;
+@@ -36,6 +37,7 @@
+ 	description?: unknown;
+ 	tools?: unknown;
+ 	model?: unknown;
++	localOnly?: unknown;
+ };
+ 
+ /**
+@@ -56,7 +58,7 @@
+ 		.filter((t): t is string => typeof t === "string")
+ 		.map((t) => t.trim())
+ 		.filter(Boolean);
+-	return tools.length > 0 ? tools : undefined;
++	return tools.length > 0 || Array.isArray(value) ? tools : undefined;
+ }
+ 
+ function loadAgentsFromDir(dir: string, source: "user" | "project"): AgentConfig[] {
+@@ -96,6 +98,7 @@
+ 			description: frontmatter.description,
+ 			tools: parseToolList(frontmatter.tools),
+ 			model: typeof frontmatter.model === "string" ? frontmatter.model : undefined,
++			localOnly: frontmatter.localOnly === true,
+ 			systemPrompt: body,
+ 			source,
+ 			filePath,
+--- a/index.ts
++++ b/index.ts
+@@ -34,6 +34,7 @@
+ import { Container, Markdown, Spacer, Text } from "@earendil-works/pi-tui";
+ import { Type } from "typebox";
+ import { type AgentConfig, type AgentScope, discoverAgents } from "./agents.ts";
++import { prepareLocalAgent } from "./local-only.ts";
+ 
+ const MAX_PARALLEL_TASKS = 8;
+ const MAX_CONCURRENCY = 4;
+@@ -393,7 +394,8 @@
+ 	if (inheritsDispatchConfig && dispatchDefaults.thinkingLevel) {
+ 		args.push("--thinking", dispatchDefaults.thinkingLevel);
+ 	}
+-	if (agent.tools && agent.tools.length > 0) args.push("--tools", agent.tools.join(","));
++	if (agent.localOnly || agent.tools?.length === 0) args.push("--no-tools");
++	else if (agent.tools && agent.tools.length > 0) args.push("--tools", agent.tools.join(","));
+ 
+ 	let tmpPromptDir: string | null = null;
+ 	let tmpPromptPath: string | null = null;
+@@ -422,8 +424,13 @@
+ 			const tmp = await writePromptToTempFile(agent.name, agent.systemPrompt);
+ 			tmpPromptDir = tmp.dir;
+ 			tmpPromptPath = tmp.filePath;
+-			args.push("--append-system-prompt", tmpPromptPath);
+-		}
++			args.push(agent.localOnly ? "--system-prompt" : "--append-system-prompt", tmpPromptPath);
++		}
++
++		const local = agent.localOnly
++			? prepareLocalAgent(tmpPromptDir ??= fs.mkdtempSync(path.join(os.tmpdir(), "pi-subagent-")), agent.model, agent.systemPrompt, task)
++			: undefined;
++		if (local) args.push(...local.args);
+ 
+ 		if (signal?.aborted) {
+ 			currentResult.status = "aborted";
+@@ -496,7 +503,8 @@
+ 
+ 			try {
+ 				proc = spawn(invocation.command, invocation.args, {
+-					cwd: effectiveCwd,
++					cwd: local?.cwd ?? effectiveCwd,
++					...(local ? { env: local.env } : {}),
+ 					shell: false,
+ 					stdio: ["ignore", "pipe", "pipe"],
+ 				});
+@@ -553,6 +561,9 @@
+ 			currentResult.errorMessage ||= `Subagent exited with code ${outcome.code}`;
+ 		} else if (currentResult.stopReason === "aborted") {
+ 			currentResult.status = "aborted";
++		} else if (agent.localOnly && currentResult.stopReason === "length") {
++			currentResult.status = "failed";
++			currentResult.errorMessage = "Inconclusive: local specialist output was truncated.";
+ 		} else if (currentResult.stopReason === "error") {
+ 			currentResult.status = "failed";
+ 		} else {
+@@ -569,7 +580,7 @@
+ 		}
+ 		if (tmpPromptDir) {
+ 			try {
+-				fs.rmdirSync(tmpPromptDir);
++				fs.rmSync(tmpPromptDir, { recursive: true });
+ 			} catch {
+ 				/* ignore */
+ 			}

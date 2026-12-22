@@ -59,6 +59,15 @@ for source_file in index.ts agents.ts; do
   fi
 done
 
+# Local-only dispatch is a reviewed overlay, not an edit to the installed SDK.
+support_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+for support_file in pi-subagent-local-only.patch pi-subagent-local-only.ts; do
+  if [ ! -r "$support_dir/$support_file" ]; then
+    printf 'Missing subagent isolation support: %s\n' "$support_dir/$support_file" >&2
+    exit 1
+  fi
+done
+
 # Pi scans one level of subdirectories; stage the extension one level deeper.
 mkdir -p "$(dirname "$target_dir")"
 staging_dir=$(mktemp -d "$(dirname "$target_dir")/.subagent-sync.XXXXXXXX")
@@ -66,6 +75,9 @@ trap 'rm -rf "$staging_dir"' EXIT
 mkdir -m 700 "$staging_dir/subagent"
 # Keep the bundled tree together if upstream adds local dependencies.
 cp -R "$source_dir/." "$staging_dir/subagent/"
+# Reject upstream drift before touching the installed extension; allow no fuzz.
+patch -s -f -F 0 -p 1 -d "$staging_dir/subagent" < "$support_dir/pi-subagent-local-only.patch"
+cp "$support_dir/pi-subagent-local-only.ts" "$staging_dir/subagent/local-only.ts"
 source_hash=$(hash_tree "$staging_dir/subagent")
 
 if [ -d "$target_dir" ]; then

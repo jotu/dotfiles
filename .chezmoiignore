@@ -1,4 +1,5 @@
 .github/
+.gitattributes
 .vale.ini
 
 AGENTS.md
@@ -29,4 +30,12 @@ bootstrap
 .omlx/
 {{- else }}
 .omlx-o11y/
+# The experimental observability workflow requires the work model.
+.pi/agent/agents/observability-specialist.md
+.pi/agent/skills/observability-review/
+.pi/agent/extensions/observability-local/
+{{- end }}
+{{- if or (ne .chezmoi.os "darwin") (ne .chezmoi.arch "arm64") }}
+# The lifecycle relies on Apple Silicon Homebrew and macOS memory metrics.
+.pi/agent/extensions/observability-local/
 {{- end }}

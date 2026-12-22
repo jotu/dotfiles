@@ -1,0 +1,7 @@
+exports[`the tool requires an explicit manual skill and keeps an owned server until final settlement 1`] = `
+{
+  "title": "Start Grafana specialist for this review?",
+  "message": "Keep it warm across review slices, then stop only the server this review starts. Stop above 256 MiB new swap, below 2 GiB available RAM or 10% pressure-free, or after 30 minutes. No downloads or settings changes.",
+  "timeout": 60000
+}
+`;
