@@ -1,3 +1,10 @@
+[tasks."omlx:splash:install"]
+description = "Install the reviewed official Splash runtime without running its installer"
+run = '''
+  set -eu
+  python3 -I -S "$HOME/.local/libexec/omlx/splash_install.py" "$HOME/.local/share/omlx/splash-pin.json"
+'''
+
 [tasks."omlx:model:install"]
 description = "Download a pinned MLX model for oMLX (qwen3.5-9b-4bit)"
 usage = 'arg "[model]" default="qwen3.5-9b-4bit" help="Model ID: qwen3.5-9b-4bit (default), qwen3.5-4b-4bit, or gpt-oss-20b-mxfp4-q4"'

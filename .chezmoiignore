@@ -38,4 +38,6 @@ bootstrap
 {{- if or (ne .chezmoi.os "darwin") (ne .chezmoi.arch "arm64") }}
 # The lifecycle relies on Apple Silicon Homebrew and macOS memory metrics.
 .pi/agent/extensions/observability-local/
+.local/libexec/omlx/
+.local/share/omlx/
 {{- end }}

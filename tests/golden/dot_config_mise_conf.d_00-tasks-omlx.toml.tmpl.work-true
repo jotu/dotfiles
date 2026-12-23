@@ -1,3 +1,10 @@
+[tasks."omlx:splash:install"]
+description = "Install the reviewed M1-compatible Splash runtime without running its installer"
+run = '''
+  set -eu
+  python3 -I -S "$HOME/.local/libexec/omlx/splash_install.py" "$HOME/.local/share/omlx/splash-pin.json"
+'''
+
 [tasks."omlx:model:install"]
 description = "Download and verify the pinned work model (o11y-1-flash-4bit-mlx)"
 usage = 'arg "[model]" default="o11y-1-flash-4bit-mlx" help="Model ID: o11y-1-flash-4bit-mlx"'

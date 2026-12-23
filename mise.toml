@@ -29,6 +29,10 @@ run = "bash tests/test-omlx-install-task.sh"
 description = "Render and validate macOS platform templates"
 run = "bash tests/test-platform-rendering.sh"
 
+[tasks."test:omlx:splash"]
+description = "Test pinned Splash installation using synthetic archives offline"
+run = "PYTHONDONTWRITEBYTECODE=1 python3 tests/test-omlx-splash-install.py"
+
 [tasks."test:omlx:model"]
 description = "Test pinned oMLX model installation without network access"
 run = "bash tests/test-omlx-model-install.sh"
@@ -56,6 +60,10 @@ run = "node --test tests/test-pi-renovate.mjs"
 [tasks."test:pi:observability"]
 description = "Test isolated observability dispatch and owned server lifecycle offline"
 run = "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/test-pi-observability-review.mjs tests/test-pi-observability-lifecycle.mjs"
+
+[tasks."test:alloy-routing"]
+description = "Test finite Alloy routing evaluation and native-owner cleanup offline"
+run = "node --test tests/test-alloy-routing*.mjs"
 
 [tasks."test:pi:obsidian-learning"]
 description = "Test Pi learning-capture authorization and cancellation"
@@ -103,6 +111,7 @@ depends = [
   "test:shell",
   "test:mise-github",
   "test:omlx:install",
+  "test:omlx:splash",
   "test:omlx:model",
   "test:omlx:profile",
   "test:templates",
@@ -112,6 +121,7 @@ depends = [
   "test:pi:subagent-installer",
   "test:pi:renovate",
   "test:pi:observability",
+  "test:alloy-routing",
   "test:tools:update",
   "test:pi:obsidian-learning",
   "test:pi:safety-gate",

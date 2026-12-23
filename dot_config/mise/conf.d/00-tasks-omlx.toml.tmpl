@@ -2,6 +2,13 @@
 {{- $work := includeTemplate "omlx-work.json" . | fromJson -}}
 {{- $workModel := $work.model -}}
 {{- $workRevision := $work.revision -}}
+[tasks."omlx:splash:install"]
+description = "Install the reviewed {{ if .work.enable }}M1-compatible{{ else }}official{{ end }} Splash runtime without running its installer"
+run = '''
+  set -eu
+  python3 -I -S "$HOME/.local/libexec/omlx/splash_install.py" "$HOME/.local/share/omlx/splash-pin.json"
+'''
+
 [tasks."omlx:model:install"]
 {{- if .work.enable }}
 description = "Download and verify the pinned work model ({{ $workModel }})"

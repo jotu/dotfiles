@@ -1,0 +1,18 @@
+{
+  "work": {
+    "version": "1.9.1-m1",
+    "repository": "paperniuk/splash",
+    "commit": "4d7c15be9d0fbc944912f175c8495c55a001997d",
+    "archive": "splash-1.9.1-m1-arm64-macos26.tar.gz",
+    "sha256": "9d12028bcb455cd5c3fda364be2c904c10576499db23e9bd368026b5da3b1289",
+    "bounded_prefill": true
+  },
+  "home": {
+    "version": "1.9.1",
+    "repository": "incoai/splash",
+    "commit": "4250b8664936b2cfb21d556bea517c9dfe1961a8",
+    "archive": "splash-1.9.1-arm64-macos26.tar.gz",
+    "sha256": "67166819ab453bf2ffa222d77ff50bfbe1e08e7b7c54a100a3606fe1c158df94",
+    "bounded_prefill": false
+  }
+}

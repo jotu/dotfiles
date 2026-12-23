@@ -1,0 +1,7 @@
+{{- /* Select reviewed runtime pins by profile; never resolve latest at installation time. */ -}}
+{{- $pins := includeTemplate "omlx-splash.json" . | fromJson -}}
+{{- if .work.enable -}}
+{{ index $pins "work" | toPrettyJson }}
+{{- else -}}
+{{ index $pins "home" | toPrettyJson }}
+{{- end }}

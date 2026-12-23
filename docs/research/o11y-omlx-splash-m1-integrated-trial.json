@@ -1,0 +1,557 @@
+{
+  "date": "2026-12-23",
+  "hardware": {
+    "chip": "Apple M1 Pro",
+    "gpu_cores": 16,
+    "unified_memory_gib": 32,
+    "macos": "27.3.1"
+  },
+  "runtimes": {
+    "frontend": "oMLX 0.8.8",
+    "backend": "Splash 1.9.1-m1",
+    "pi": "1.10.0",
+    "splash_commit": "4d7c15be9d0fbc944912f175c8495c55a001997d",
+    "archive_sha256": "9d12028bcb455cd5c3fda364be2c904c10576499db23e9bd368026b5da3b1289"
+  },
+  "model": {
+    "repository": "manojm321/o11y-1-flash-4bit-mlx",
+    "revision": "28a2e2a8da91ef9740e23aec9a69aa82a66ed8df"
+  },
+  "draft": {
+    "repository": "incoai/Qwen3.8-27B-DFlash2",
+    "revision": "015e795645c74b1a0eeef3b570031fb62e769bc5",
+    "weight_bytes": 3848817896,
+    "sha256": "67fc76d68dc5a9415511a4f394ef744d67510cd20e93b37cc2cc7d28e4bab65c"
+  },
+  "method": {
+    "fixture": "dot_pi/agent/skills/observability-review/references/audit-routing-evaluation.md",
+    "system_prompt": "dot_pi/agent/agents/observability-specialist.md (body only)",
+    "temperature": 0,
+    "thinking": false,
+    "concurrency": 1,
+    "kv_format": "int8",
+    "activations": "bf16",
+    "ane_prefill": false,
+    "ssd_cache_gib": 0,
+    "requested_max_memory_gib": 22,
+    "prefill_mode": "bounded",
+    "prefill_scope": "command",
+    "client": "sequential synthetic HTTP requests; final additional isolated Pi CLI request",
+    "cache_caveat": "oMLX --no-cache does not disable Splash RAM prefix caching; cache_salt did not prevent integrated hits",
+    "admission": "checkpoint bytes + draft weight bytes / 3 + 4 GiB; heuristic, not peak memory prediction",
+    "runtime_location": "$HOME/Library/Application Support/Splash-M1/1.9.1-m1",
+    "environment": "fresh HOME and oMLX base; one-target symlink discovery; offline/token-free allowlist; no saved settings or credentials copied/read",
+    "final_driver_sha256": "86e4bcf3356250b98350d2365fcfb244444aabdc13eb98247ae1eff5f76e465e",
+    "pi_smoke_driver_sha256": "ca10affaa4c9b2da10109a2e4fdcaa6d871b62d3b7ce0d4c11163e556f13fc9a"
+  },
+  "runs": [
+    {
+      "id": "prefill-2000-auto-context",
+      "prefillBoundMs": 2000,
+      "configuredFrontendContext": 4096,
+      "effectiveBackendContext": 28657,
+      "frontendApiReadySeconds": 34.093,
+      "backendMaxMemoryBytes": 19258321905,
+      "initial": {
+        "available": 22464856064,
+        "swap": 771814850.56,
+        "pressure": 86,
+        "checkpointBytes": 16054541599,
+        "requiredBytes": 21632448193.666668
+      },
+      "results": [
+        {
+          "name": "promql-first",
+          "promptBytes": 142,
+          "firstContentSeconds": 75.127072625,
+          "totalSeconds": 81.31332458300001,
+          "finish": "stop",
+          "usage": {
+            "prompt_tokens": 175,
+            "completion_tokens": 144,
+            "total_tokens": 319,
+            "input_tokens": 175,
+            "output_tokens": 144,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "model_load_duration": 72.45,
+            "time_to_first_token": 2.65,
+            "time_to_first_visible_token": 2.65,
+            "total_time": 8.84,
+            "prompt_eval_duration": 2.65,
+            "generation_duration": 6.19,
+            "prompt_tokens_per_second": 65.97,
+            "generation_tokens_per_second": 23.28
+          },
+          "timings": null,
+          "responseSha256": "72dcd6acb2ee2124390c2fc8fcbeac106ae5a379a97c45f666adddf95c765b74",
+          "assessment": "correct rate expression"
+        },
+        {
+          "name": "promql-repeat",
+          "promptBytes": 142,
+          "firstContentSeconds": 0.2880061660000065,
+          "totalSeconds": 6.529050000000003,
+          "finish": "stop",
+          "usage": {
+            "prompt_tokens": 175,
+            "completion_tokens": 144,
+            "total_tokens": 319,
+            "input_tokens": 175,
+            "output_tokens": 144,
+            "prompt_tokens_details": {
+              "cached_tokens": 160
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "time_to_first_token": 0.28,
+            "time_to_first_visible_token": 0.28,
+            "total_time": 6.52,
+            "prompt_eval_duration": 0.28,
+            "generation_duration": 6.24,
+            "prompt_tokens_per_second": 53.39,
+            "generation_tokens_per_second": 23.07
+          },
+          "timings": null,
+          "responseSha256": "72dcd6acb2ee2124390c2fc8fcbeac106ae5a379a97c45f666adddf95c765b74",
+          "assessment": "correct rate expression"
+        },
+        {
+          "name": "alloy",
+          "promptBytes": 1771,
+          "firstContentSeconds": 7.794171291999999,
+          "totalSeconds": 25.819310333000015,
+          "finish": "stop",
+          "usage": {
+            "prompt_tokens": 661,
+            "completion_tokens": 577,
+            "total_tokens": 1238,
+            "input_tokens": 661,
+            "output_tokens": 577,
+            "prompt_tokens_details": {
+              "cached_tokens": 128
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "time_to_first_token": 7.79,
+            "time_to_first_visible_token": 7.79,
+            "total_time": 25.81,
+            "prompt_eval_duration": 7.79,
+            "generation_duration": 18.02,
+            "prompt_tokens_per_second": 68.45,
+            "generation_tokens_per_second": 32.01
+          },
+          "timings": null,
+          "responseSha256": "2e5a3045ffd17623fb390a6b69d697847772cdfeae4f9d7280b4fc5018b496fb",
+          "assessment": "0/6 destination sets correct"
+        },
+        {
+          "name": "alloy-reminder",
+          "promptBytes": 1870,
+          "firstContentSeconds": 8.141558292000001,
+          "totalSeconds": 37.108354708,
+          "finish": "length",
+          "usage": {
+            "prompt_tokens": 679,
+            "completion_tokens": 1024,
+            "total_tokens": 1703,
+            "input_tokens": 679,
+            "output_tokens": 1024,
+            "prompt_tokens_details": {
+              "cached_tokens": 128
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "time_to_first_token": 8.14,
+            "time_to_first_visible_token": 8.14,
+            "total_time": 37.1,
+            "prompt_eval_duration": 8.14,
+            "generation_duration": 28.97,
+            "prompt_tokens_per_second": 67.72,
+            "generation_tokens_per_second": 35.35
+          },
+          "timings": null,
+          "responseSha256": "fbabafb71b52d2624a375e8edcb545b602cf058ad0856175034c7137146860f2",
+          "assessment": "inconclusive: contradictory and truncated at output limit"
+        }
+      ],
+      "safety": {
+        "failure": null,
+        "remainingGroups": [],
+        "openPorts": [],
+        "serverExited": true,
+        "minimumAvailableGiB": 4.472869873046875,
+        "minimumPressure": 29,
+        "maximumSwapGrowthMiB": 0
+      },
+      "memoryJournalSamples": null
+    },
+    {
+      "id": "prefill-1000-auto-context-retry",
+      "prefillBoundMs": 1000,
+      "configuredFrontendContext": 4096,
+      "effectiveBackendContext": 65521,
+      "frontendApiReadySeconds": 10.506,
+      "backendMaxMemoryBytes": 20410170730,
+      "initial": {
+        "available": 22757720064,
+        "swap": 771814850.56,
+        "pressure": 84,
+        "checkpointBytes": 16054541599,
+        "requiredBytes": 21632448193.666668
+      },
+      "results": [
+        {
+          "name": "promql-first",
+          "promptBytes": 142,
+          "firstContentSeconds": 64.566636,
+          "totalSeconds": 70.900500917,
+          "finish": "stop",
+          "usage": {
+            "prompt_tokens": 175,
+            "completion_tokens": 144,
+            "total_tokens": 319,
+            "input_tokens": 175,
+            "output_tokens": 144,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "model_load_duration": 61.81,
+            "time_to_first_token": 2.74,
+            "time_to_first_visible_token": 2.74,
+            "total_time": 9.07,
+            "prompt_eval_duration": 2.74,
+            "generation_duration": 6.33,
+            "prompt_tokens_per_second": 63.92,
+            "generation_tokens_per_second": 22.74
+          },
+          "timings": null,
+          "responseSha256": "72dcd6acb2ee2124390c2fc8fcbeac106ae5a379a97c45f666adddf95c765b74",
+          "assessment": "correct rate expression"
+        },
+        {
+          "name": "promql-repeat",
+          "promptBytes": 142,
+          "firstContentSeconds": 0.27688033300000825,
+          "totalSeconds": 6.512374917000009,
+          "finish": "stop",
+          "usage": {
+            "prompt_tokens": 175,
+            "completion_tokens": 144,
+            "total_tokens": 319,
+            "input_tokens": 175,
+            "output_tokens": 144,
+            "prompt_tokens_details": {
+              "cached_tokens": 160
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "time_to_first_token": 0.27,
+            "time_to_first_visible_token": 0.27,
+            "total_time": 6.51,
+            "prompt_eval_duration": 0.27,
+            "generation_duration": 6.23,
+            "prompt_tokens_per_second": 55.45,
+            "generation_tokens_per_second": 23.1
+          },
+          "timings": null,
+          "responseSha256": "72dcd6acb2ee2124390c2fc8fcbeac106ae5a379a97c45f666adddf95c765b74",
+          "assessment": "correct rate expression"
+        },
+        {
+          "name": "alloy",
+          "promptBytes": 1771,
+          "firstContentSeconds": 7.799102333999995,
+          "totalSeconds": 25.944168709000007,
+          "finish": "stop",
+          "usage": {
+            "prompt_tokens": 661,
+            "completion_tokens": 577,
+            "total_tokens": 1238,
+            "input_tokens": 661,
+            "output_tokens": 577,
+            "prompt_tokens_details": {
+              "cached_tokens": 128
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "time_to_first_token": 7.79,
+            "time_to_first_visible_token": 7.79,
+            "total_time": 25.94,
+            "prompt_eval_duration": 7.79,
+            "generation_duration": 18.14,
+            "prompt_tokens_per_second": 68.4,
+            "generation_tokens_per_second": 31.8
+          },
+          "timings": null,
+          "responseSha256": "2e5a3045ffd17623fb390a6b69d697847772cdfeae4f9d7280b4fc5018b496fb",
+          "assessment": "0/6 destination sets correct"
+        },
+        {
+          "name": "alloy-reminder",
+          "promptBytes": 1870,
+          "firstContentSeconds": 8.092421292,
+          "totalSeconds": 37.316746958999985,
+          "finish": "length",
+          "usage": {
+            "prompt_tokens": 679,
+            "completion_tokens": 1024,
+            "total_tokens": 1703,
+            "input_tokens": 679,
+            "output_tokens": 1024,
+            "prompt_tokens_details": {
+              "cached_tokens": 128
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "time_to_first_token": 8.09,
+            "time_to_first_visible_token": 8.09,
+            "total_time": 37.31,
+            "prompt_eval_duration": 8.09,
+            "generation_duration": 29.22,
+            "prompt_tokens_per_second": 68.14,
+            "generation_tokens_per_second": 35.04
+          },
+          "timings": null,
+          "responseSha256": "fbabafb71b52d2624a375e8edcb545b602cf058ad0856175034c7137146860f2",
+          "assessment": "inconclusive: contradictory and truncated at output limit"
+        }
+      ],
+      "safety": {
+        "failure": null,
+        "remainingGroups": [],
+        "openPorts": [],
+        "signalWarnings": [],
+        "serverExited": true,
+        "minimumAvailableGiB": 4.3293304443359375,
+        "minimumPressure": 27,
+        "maximumSwapGrowthMiB": 0
+      },
+      "memoryJournalSamples": 151
+    },
+    {
+      "id": "prefill-2000-fixed-8192-pi",
+      "prefillBoundMs": 2000,
+      "configuredFrontendContext": 8192,
+      "effectiveBackendContext": 8192,
+      "frontendApiReadySeconds": 11.6,
+      "backendMaxMemoryBytes": 20532728800,
+      "initial": {
+        "available": 25120260096,
+        "swap": 771814850.56,
+        "pressure": 84,
+        "checkpointBytes": 16054541599,
+        "requiredBytes": 21632448193.666668
+      },
+      "results": [
+        {
+          "name": "promql-first",
+          "promptBytes": 142,
+          "firstContentSeconds": 64.80683024999999,
+          "totalSeconds": 70.979917333,
+          "finish": "stop",
+          "usage": {
+            "prompt_tokens": 175,
+            "completion_tokens": 144,
+            "total_tokens": 319,
+            "input_tokens": 175,
+            "output_tokens": 144,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "model_load_duration": 62.15,
+            "time_to_first_token": 2.63,
+            "time_to_first_visible_token": 2.63,
+            "total_time": 8.8,
+            "prompt_eval_duration": 2.63,
+            "generation_duration": 6.17,
+            "prompt_tokens_per_second": 66.48,
+            "generation_tokens_per_second": 23.33
+          },
+          "timings": null,
+          "responseSha256": "72dcd6acb2ee2124390c2fc8fcbeac106ae5a379a97c45f666adddf95c765b74",
+          "assessment": "correct rate expression"
+        },
+        {
+          "name": "promql-repeat",
+          "promptBytes": 142,
+          "firstContentSeconds": 0.2805709589999897,
+          "totalSeconds": 6.510006166999999,
+          "finish": "stop",
+          "usage": {
+            "prompt_tokens": 175,
+            "completion_tokens": 144,
+            "total_tokens": 319,
+            "input_tokens": 175,
+            "output_tokens": 144,
+            "prompt_tokens_details": {
+              "cached_tokens": 160
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "time_to_first_token": 0.27,
+            "time_to_first_visible_token": 0.27,
+            "total_time": 6.5,
+            "prompt_eval_duration": 0.27,
+            "generation_duration": 6.23,
+            "prompt_tokens_per_second": 54.76,
+            "generation_tokens_per_second": 23.12
+          },
+          "timings": null,
+          "responseSha256": "72dcd6acb2ee2124390c2fc8fcbeac106ae5a379a97c45f666adddf95c765b74",
+          "assessment": "correct rate expression"
+        },
+        {
+          "name": "alloy",
+          "promptBytes": 1771,
+          "firstContentSeconds": 7.8126776249999965,
+          "totalSeconds": 25.972496165999996,
+          "finish": "stop",
+          "usage": {
+            "prompt_tokens": 661,
+            "completion_tokens": 577,
+            "total_tokens": 1238,
+            "input_tokens": 661,
+            "output_tokens": 577,
+            "prompt_tokens_details": {
+              "cached_tokens": 128
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "time_to_first_token": 7.81,
+            "time_to_first_visible_token": 7.81,
+            "total_time": 25.97,
+            "prompt_eval_duration": 7.81,
+            "generation_duration": 18.16,
+            "prompt_tokens_per_second": 68.28,
+            "generation_tokens_per_second": 31.77
+          },
+          "timings": null,
+          "responseSha256": "2e5a3045ffd17623fb390a6b69d697847772cdfeae4f9d7280b4fc5018b496fb",
+          "assessment": "0/6 destination sets correct"
+        },
+        {
+          "name": "alloy-reminder",
+          "promptBytes": 1870,
+          "firstContentSeconds": 8.101856291000004,
+          "totalSeconds": 37.45004637500001,
+          "finish": "length",
+          "usage": {
+            "prompt_tokens": 679,
+            "completion_tokens": 1024,
+            "total_tokens": 1703,
+            "input_tokens": 679,
+            "output_tokens": 1024,
+            "prompt_tokens_details": {
+              "cached_tokens": 128
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "time_to_first_token": 8.1,
+            "time_to_first_visible_token": 8.1,
+            "total_time": 37.44,
+            "prompt_eval_duration": 8.1,
+            "generation_duration": 29.35,
+            "prompt_tokens_per_second": 68.05,
+            "generation_tokens_per_second": 34.89
+          },
+          "timings": null,
+          "responseSha256": "fbabafb71b52d2624a375e8edcb545b602cf058ad0856175034c7137146860f2",
+          "assessment": "inconclusive: contradictory and truncated at output limit"
+        }
+      ],
+      "safety": {
+        "failure": null,
+        "remainingGroups": [],
+        "openPorts": [],
+        "signalWarnings": [],
+        "serverExited": true,
+        "minimumAvailableGiB": 4.17840576171875,
+        "minimumPressure": 27,
+        "maximumSwapGrowthMiB": 0
+      },
+      "memoryJournalSamples": 171,
+      "piSmoke": {
+        "name": "pi-promql-smoke",
+        "piVersion": "1.10.0",
+        "totalSeconds": 18.59523991599999,
+        "provider": "omlx",
+        "model": "o11y-1-flash-4bit-mlx",
+        "stopReason": "stop",
+        "usage": {
+          "input": 158,
+          "output": 152,
+          "cacheRead": 128,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 438,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0,
+            "totalFromProvider": false
+          }
+        },
+        "toolCalls": 0,
+        "thinkingBlocks": 0,
+        "endpoint": "http://127.0.0.1:18082/v1",
+        "contextWindow": 8192,
+        "temperature": 0,
+        "responseSha256": "c8216bf7ee6643872a1f6db0e25d0619f2a253070e3d4ab0aaac4686b4b8eee1",
+        "assessment": "correct rate expression; complete isolated Pi response, no tool calls or thinking blocks"
+      }
+    }
+  ],
+  "discarded_trials": [
+    {
+      "prefill_bound_ms": 1000,
+      "reason": "EPERM in process-group liveness verifier during shutdown; no owner memory summary. All four responses completed, but this run is excluded from accepted safety/timing comparisons.",
+      "followup": "Independent ps/lsof checks found no remaining recorded PIDs/groups or either listener; no extra process was killed.",
+      "regression": "50 synthetic true-process teardowns reproduced 13 EPERM probes, including a same-user zombie group. EPERM is now conservatively alive/unconfirmed; ESRCH alone proves group absence. Unit fault injection and 50 further synthetic teardowns pass."
+    }
+  ],
+  "responses": {
+    "72dcd6acb2ee2124390c2fc8fcbeac106ae5a379a97c45f666adddf95c765b74": {
+      "content": "Finding: `sum by (service) (rate(http_requests_total[5m]))`\n\nSupporting evidence: The `rate()` function calculates the per-second average rate of increase for a counter metric over the specified range (`[5m]`). The `sum by (service)` aggregation groups the results by the `service` label, summing the rates for all instances within each service.\n\nUncertainties: Assumes `http_requests_total` is a valid counter metric with a `service` label. Does not account for missing labels or specific instance filtering.\n\nNext useful read-only check: Verify the existence and label structure of `http_requests_total` using `http_requests_total` in the query editor.",
+      "reasoning": ""
+    },
+    "2e5a3045ffd17623fb390a6b69d697847772cdfeae4f9d7280b4fc5018b496fb": {
+      "content": "Finding: A: management, Cloud. B: Cloud. C: audit. D: Cloud. E: management, Cloud. F: audit.\n\nSupporting evidence:\n- **A**: Matches `regular` (line 6: `loggerName == \"AUDIT\"` and `stage == \"dev\"`). Matches `cloud` (line 19: `loggerName == \"AUDIT\"`). Fails `audit` (line 13: `loggerName != \"AUDIT\"` is false).\n- **B**: Fails `regular` (line 7: `logger == \"AUDIT\"` but `stage == \"qa\"` fails `== \"dev\"`). Matches `cloud` (line 19: `logger == \"AUDIT\"`). Fails `audit` (line 14: `stage != \"dev\"` is true, but line 13 `logger != \"AUDIT\"` is false).\n- **C**: Fails `regular` (line 6/7: `loggerName` is \"INFO\"). Matches `audit` (line 13: `loggerName != \"AUDIT\"` and `logger != \"AUDIT\"` [nil]; line 14: `stage != \"dev\"` is false). Fails `cloud` (line 19: `loggerName` is \"INFO\").\n- **D**: Fails `regular` (line 6: `stage` is nil, fails `== \"dev\"`). Matches `cloud` (line 19: `loggerName == \"AUDIT\"`). Fails `audit` (line 13: `loggerName != \"AUDIT\"` is false).\n- **E**: Matches `regular` (line 7: `logger == \"AUDIT\"` and `stage == \"dev\"`). Matches `cloud` (line 19: `logger == \"AUDIT\"`). Fails `audit` (line 13: `logger != \"AUDIT\"` is false).\n- **F**: Fails `regular` (line 6/7: keys absent/nil). Matches `audit` (line 13: `loggerName != \"AUDIT\"` [nil] and `logger != \"AUDIT\"` [nil]; line 14: `stage != \"dev\"` is false). Fails `cloud` (line 19: keys absent/nil).\n\nUncertainties: None. All attributes provided or explicitly absent (nil).\n\n`Next useful read-only check`: Verify if `otelcol.processor.filter` semantics are AND (all predicates must match) or OR (any predicate matches) for the `log_record` array, as this determines if records matching multiple predicates in a single filter are dropped or passed.",
+      "reasoning": ""
+    },
+    "fbabafb71b52d2624a375e8edcb545b602cf058ad0856175034c7137146860f2": {
+      "content": "Finding: A: management, audit, Cloud. B: audit, Cloud. C: management, audit. D: audit. E: management, audit, Cloud. F: management, audit.\n\nSupporting evidence:\n- **A**: Matches regular (line 6: `loggerName == \"AUDIT\"` and `stage == \"dev\"`). Matches audit (line 13: `loggerName != \"AUDIT\"` is false, but line 14: `stage != \"dev\"` is false; wait, filter drops if ANY matches. Line 13 is false. Line 14 is false. So A does NOT match audit? Re-evaluating: Filter drops if ANY condition matches. For A: Line 13 `loggerName != \"AUDIT\"` is False. Line 14 `stage != \"dev\"` is False. So A is NOT dropped by audit. It passes to audit. Line 19: `loggerName == \"AUDIT\"` is True. So A is dropped by Cloud? No, Cloud filter drops if matches. Line 19 matches. So A is dropped by Cloud.\n*Correction*: The prompt says \"A filter drops a record if ANY listed condition matches.\"\n- **Regular Filter (lines 5-8)**: Drops if (loggerName==AUDIT AND stage==dev) OR (logger==AUDIT AND stage==dev).\n- **Audit Filter (lines 12-15)**: Drops if (loggerName!=AUDIT AND logger!=AUDIT) OR (stage!=dev).\n- **Cloud Filter (lines 18-19)**: Drops if (loggerName==AUDIT OR logger==AUDIT).\n\nLet's re-evaluate destinations based on \"drops if matches\". If dropped, it does not go to that destination. If not dropped, it goes to that destination.\n\n- **A** (loggerName=AUDIT, stage=dev):\n  - Regular: Line 6 matches (`AUDIT` and `dev`). **Dropped** from management.\n  - Audit: Line 13 (`!=AUDIT` and `!=AUDIT`) is False. Line 14 (`!=dev`) is False. No match. **Passes** to audit.\n  - Cloud: Line 19 (`==AUDIT` or `==AUDIT`) is True. **Dropped** from Cloud.\n  - Destinations: audit.\n\n- **B** (logger=AUDIT, stage=qa):\n  - Regular: Line 6 False. Line 7 (`logger==AUDIT` and `stage==dev`) is False (stage is qa). No match. **Passes** to management.\n  - Audit: Line 13 (`!=AUDIT` and `!=AUDIT`) is False (logger is AUDIT). Line 14 (`!=dev`) is True (stage is qa). Match. **Dropped** from audit.\n  - Cloud: Line 19 (`==AUDIT` or `==AUDIT`) is True. **Dropped** from Cloud.\n  - Destinations: management.\n\n- **C** (loggerName=INFO, stage=dev):\n  - Regular: Line 6 False. Line 7 False. No match. **Passes** to management.\n  - Audit: Line 13 (`!=AUDIT` and `!=AUDIT`) is True. Match. **Dropped** from audit.\n  - Cloud: Line 19 False. No match. **Passes** to Cloud.\n  - Destinations: management, Cloud.\n\n- **D** (loggerName=AUDIT, stage absent/nil):\n  - Regular: Line 6 (`stage==dev`) is False (nil != dev). Line 7 False. No match. **Passes** to management.\n  - Audit: Line 13 (`!=AUDIT` and `!=AUDIT`) is False. Line 14 (`!=dev`) is True (nil != dev). Match. **Dropped** from audit.\n  - Cloud: Line 19 (`==AUDIT`) is True. **Dropped** from Cloud.\n  - Destinations: management.\n\n- **E** (loggerName=INFO, logger=AUDIT, stage=dev):\n  - Regular: Line 6 False. Line 7 (`logger==AUDIT` and `stage==dev`) is True. Match. **Dropped** from management.\n  - Audit: Line 13 (`!=AUDIT` and `!=AUDIT`) is False (logger is AUDIT). Line 14 (`!=dev`) is False. No match. **Passes** to audit.\n  - Cloud: Line 19 (`==AUDIT` or `==AUDIT`) is True. **",
+      "reasoning": ""
+    },
+    "c8216bf7ee6643872a1f6db0e25d0619f2a253070e3d4ab0aaac4686b4b8eee1": {
+      "content": "Finding: `sum by (service) (rate(http_requests_total[5m]))`\n\nSupporting evidence: The expression uses `rate()` to calculate the per-second average increase of the counter `http_requests_total` over a 5-minute window. The `sum by (service)` aggregation groups the results by the `service` label, providing a per-service request rate.\n\nUncertainties: Assumes `http_requests_total` is a valid counter metric with a `service` label. Does not account for potential label cardinality issues or missing labels in the source data.\n\nNext useful read-only check: Verify the existence and label structure of `http_requests_total` in the Prometheus metadata or via `label_values(http_requests_total, service)`.",
+      "reasoning": ""
+    }
+  },
+  "deployment": {
+    "live_settings_applied": false,
+    "managed_lifecycle_enabled_for_splash": false,
+    "home_tuning_run": false
+  }
+}

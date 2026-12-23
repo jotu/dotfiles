@@ -34,6 +34,14 @@ The retry completed with no sampled swap growth. Samples showed minima of 5.55 G
 
 Warm generation ran at about 10.6–10.8 tokens per second. The requests used at most 700 prompt tokens, not the full 8K context. The two Alloy responses completed without truncation but contradicted their destination summaries and exceeded the requested 200-word budget. The reminder stated that any matching filter condition drops the record; it did not repair the analysis. These model errors do not establish a routing defect in a deployment. Independently verify claims and keep the specialist experimental. The server stopped after testing.
 
+### Experimental Splash M1 comparison
+
+A [local comparison on 23 December 2026](research/o11y-splash-m1-trial.md) ran the same pinned Grafana checkpoint with community Splash 1.9.1-m1 and its Qwen3.8 DFlash2 draft. Warm generation increased from about 10 tokens/s to 23–37 tokens/s without sampled swap growth. The warm PromQL response took 8.53 seconds instead of 18.28 seconds. Both engines still scored 0/6 on the routing packet without the reminder; both reminded responses hit the output cap and gave inconclusive results.
+
+That first trial tested standalone Splash. A [follow-up integrated trial](research/o11y-omlx-splash-m1-integrated-trial.md) verified Pi 1.10.0 → oMLX 0.8.8 → Splash M1 with the local draft. Generation ran at about 23–35 tokens/s, with no sampled swap growth and confirmed owned-group shutdown. Repeated PromQL used RAM prefix caching; its 6.51-second time does not measure cache-free performance. A 1,000 ms prefill bound showed no meaningful advantage over 2,000 ms. The final backend enforced the existing Pi catalog's 8K context rather than allocating for a larger automatic context.
+
+Neither trial changed native work settings or enabled Splash in the managed review workflow. The lifecycle guard still blocks external engines; enabling Splash there requires a separate integration change that preserves consent, memory checks, and shutdown. All trial servers stopped. Routing accuracy stays at 0/6.
+
 Keep `gcx` separate. For any later use, select a non-production context explicitly and use a Grafana identity with server-enforced read and query permissions. Do not expose write tools to the model.
 
 ## Personal commands
@@ -59,7 +67,33 @@ The installer stages each download separately and keeps the previous model in a 
 
 The Qwen4 entry expects a separate download of [mlx-community/Qwen4-35B-A3B-3bit-text](https://huggingface.co/mlx-community/Qwen4-35B-A3B-3bit-text/tree/4516e87f30a760cf71d80a71b3f36fbdd866242a) into `~/.omlx/models/Qwen4-35B-A3B-3bit-text`; the model installer task does not download it. Its compatibility tokenizer avoids remote code but can differ from the reference tokenizer from Qwen. Chezmoi enables its SSD n-gram offload, disables remote code, and sets a 32,768-token context for Pi's compaction reserve. These settings do not guarantee that long conversations fit in memory.
 
-## Optional: Splash for Qwen4
+## Pinned Splash runtimes
+
+The new installer selects **community Splash 1.9.1-m1 for work** and **official Splash 1.9.1 for home**. Each profile uses a reviewed fixed pin rather than resolving `latest`. See the [integration research](research/omlx-splash-profile-integration.md) for source commits, archive hashes and compatibility checks. Home tuning waits for the M4 laptop; current performance work targets the M1 Pro.
+
+Runtime installation support does **not** yet connect the managed startup or review lifecycle to Splash, change the model catalog, or replace saved settings. That integration still needs draft-aware memory checks and owned-child shutdown. Keep the work specialist experimental: its routing score stayed at 0/6.
+
+Before installation, review and approve these three apply targets together:
+
+- `~/.local/libexec/omlx/splash_install.py`
+- `~/.local/share/omlx/splash-pin.json`
+- `~/.config/mise/conf.d/00-tasks-omlx.toml`
+
+Then, as a separate approved action:
+
+```bash
+mise run omlx:splash:install
+```
+
+The task needs Python 3.12 or newer, Apple Silicon and macOS 26.4 or newer. The home build also needs M3 or newer. It downloads the fixed archive without inherited proxies or tokens, checks its SHA-256 before extraction, blocks escaping paths and links, and checks release metadata. It runs neither upstream installers nor downloaded code, clears no quarantine attributes, and changes no memory limits. Installation leaves existing Splash copies and all weights untouched.
+
+The version-specific installation lives under `~/.local/share/omlx/runtimes/splash-<version>-arm64-macos26/`. Its `omlx-splash` wrapper forwards version probes unchanged. When serving, the work wrapper appends offline text generation, a fixed 8,192-token context, concurrency/queue limits of 1, and bounded prefill at 2,000 ms with command scope. Work policy follows caller options so a larger context cannot override it. The home wrapper adds none of these flags. The prefill scheduling target does not guarantee a hard stall limit. Existing destinations without matching installation records stop the task rather than allowing replacement. Earlier installer-generated wrappers can also stop the task after a policy change, even with matching receipts; review a migration rather than overwrite them. Interrupted installs can leave a lock: inspect it and confirm the installer has exited before removing it.
+
+Offline tests cover both profile pins, archive rejection, installation conflicts and wrapper arguments. The original M1 archive also passed extraction and metadata checks without launching its code. The integrated M1 path passed the isolated trial linked above. The official archive has not had a local extraction test, and home memory fit needs verification.
+
+## Previous manual Splash setup for Qwen4
+
+The following instructions record the earlier 1.8.0 setup, not the new pinned installer above.
 
 [oMLX can launch Splash as an external engine](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md) for the existing Qwen4 model; Pi still connects to oMLX. Enable Splash per model. The setup below was tested with oMLX 0.8.6rc1 and Splash 1.8.0; the managed Homebrew task now pins oMLX 0.8.8 for both profiles. Splash requires an M3 or later Mac and macOS 26.4 or later. Upgrade oMLX using the [targeted Homebrew procedure](bootstrap.md#omlx-and-mise); changing the task pin alone does not upgrade an existing installation.
 
