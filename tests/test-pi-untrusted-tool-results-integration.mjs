@@ -1,5 +1,6 @@
 // Opt-in real Pi pipeline with a synthetic model; no model credentials or MCP servers.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, realpath } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,7 +19,9 @@ let fetchAttempts = 0;
 globalThis.fetch = async () => { fetchAttempts++; throw new Error("fetch forbidden in tool-result fixtures"); };
 test.after(() => assert.equal(fetchAttempts, 0));
 const sdk = await import(pathToFileURL(join(sdkPath, "dist/index.js")));
-const aiPath = join(dirname(await realpath(sdkPath)), "pi-ai", "dist");
+const sdkRealPath = await realpath(sdkPath);
+const nestedAiPath = join(sdkRealPath, "node_modules/@earendil-works/pi-ai/dist");
+const aiPath = existsSync(nestedAiPath) ? nestedAiPath : join(dirname(sdkRealPath), "pi-ai", "dist");
 const ai = await import(pathToFileURL(join(aiPath, "index.js")));
 const { convertResponsesMessages } = await import(pathToFileURL(join(aiPath, "api/openai-responses-shared.js")));
 
