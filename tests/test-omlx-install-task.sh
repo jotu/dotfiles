@@ -10,8 +10,8 @@ chezmoi --config /dev/null --config-format toml execute-template --source "$repo
   --file "$repo_root/dot_config/mise/conf.d/00-tasks-omlx.toml.tmpl" >"$tmp/base.toml"
 yq -p toml -oy -r '.tasks."omlx:install".run' "$tmp/base.toml" >"$tmp/task.sh"
 pinned=$(sed -n 's/.*tap_commit="\([0-9a-f]*\)".*/\1/p' "$tmp/task.sh")
-# Keep the reviewed formula in sync with the rc2 runtime.
-[ "$pinned" = 50ab73a47740fe4a71ceb3f3af966884b8b8753a ] || { echo 'Expected the reviewed oMLX 0.8.6rc2 formula.' >&2; exit 1; }
+# Keep the reviewed formula in sync with the stable runtime.
+[ "$pinned" = 6581c2b4ccdc914665674c2d2575adae214b8942 ] || { echo 'Expected the reviewed oMLX 0.8.8 formula.' >&2; exit 1; }
 cat >"$tmp/bin/brew" <<'MOCK'
 #!/bin/sh
 [ -z "${MISE_GITHUB_TOKEN+x}" ] || { echo 'Mise token must not reach Homebrew' >&2; exit 1; }

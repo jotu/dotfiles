@@ -61,7 +61,7 @@ The Qwen4 entry expects a separate download of [mlx-community/Qwen4-35B-A3B-3bit
 
 ## Optional: Splash for Qwen4
 
-[oMLX can launch Splash as an external engine](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md) for the existing Qwen4 model; Pi still connects to oMLX. Enable Splash per model. The setup below uses oMLX 0.8.6rc1, a release candidate, and Splash 1.8.0. Splash requires an M3 or later Mac and macOS 26.4 or later. Upgrade oMLX using the [targeted Homebrew procedure](bootstrap.md#omlx-and-mise); changing the task pin alone does not upgrade an existing installation.
+[oMLX can launch Splash as an external engine](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md) for the existing Qwen4 model; Pi still connects to oMLX. Enable Splash per model. The setup below was tested with oMLX 0.8.6rc1 and Splash 1.8.0; the managed Homebrew task now pins oMLX 0.8.8 for both profiles. Splash requires an M3 or later Mac and macOS 26.4 or later. Upgrade oMLX using the [targeted Homebrew procedure](bootstrap.md#omlx-and-mise); changing the task pin alone does not upgrade an existing installation.
 
 Install Splash from the [reviewed formula](https://github.com/incoai/homebrew-tap/blob/733f0c84105c232fc887143b86f7876c2544ddc7/Formula/splash.rb). This pins the tap for installation, not its future updates. Check an existing tap for local changes before moving its checkout. Homebrew owns Splash, separately from Mise.
 
