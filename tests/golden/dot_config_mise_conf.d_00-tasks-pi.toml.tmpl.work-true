@@ -4,6 +4,8 @@ run = '''
   set -e
   cd -- "${HOME:?Set HOME before running mup}"
   mise up
+  # Upgrade does not ensure that a newly pinned version is installed.
+  mise install npm:@earendil-works/pi-coding-agent
   mise run gh:pr-artifact:install
   mise run pi:matt:skills:refresh
   mise run pi:socratic-tutor:refresh
