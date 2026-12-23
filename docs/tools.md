@@ -10,6 +10,8 @@ Common aliases are kept short and recognizable:
 | `cy` | `codex` | Start Codex with its normal approval mode when installed |
 | `cm` | `chezmoi` | Manage the dotfiles source |
 | `m` / `mup` | `mise` / `mise-github -C "$HOME" run mup` | Mise CLI and explicit sequential tool, skill, Pi resource, and oMLX updates |
+| `bud` | `mise -C "$HOME" run packages:status` | Check declared host-package state |
+| `bug` | `mise -C "$HOME" run packages:upgrade` | Upgrade installed declared host packages through Mise |
 | `g` | `git` | Git CLI |
 | `d` | `docker` | Docker CLI |
 | `k` | `kubectl` | Kubernetes CLI |
@@ -33,6 +35,8 @@ Common aliases are kept short and recognizable:
 | `sht` | `shellspec` | Run shell tests |
 
 The `mup` alias resolves the Mise task from `$HOME`, so a project's Mise config does not select the updater. The task runs `mise up` from `$HOME` without changing your shell's directory. Once that succeeds, it refreshes skills and Pi resources, then uses Homebrew to install or upgrade the pinned oMLX runtime. Without Homebrew, it skips oMLX. Plain Mise installs and upgrades do not run these steps. `mup` does not download model weights or start oMLX.
+
+Chezmoi owns the updater configuration, and Mise selects the packages. `bud` now checks declared package state instead of running `brew update`; `bug` upgrades installed declarations instead of running a general `brew upgrade`. Both select their managed tasks from `$HOME`, not the caller's project, without requiring the GitHub credential wrapper. oMLX stays outside the host-package declarations: `mup` or `mise run omlx:install` invokes Homebrew for its pinned runtime and Python environment. The host-package upgrade task neither applies missing declarations nor prunes undeclared packages. These aliases start no model server. Applying the aliases and restarting the shell enables this routing; source changes alone leave existing shells unchanged.
 
 Aliases for optional tools are defined only when the command is installed. Mise is the macOS bootstrap layer, using its Homebrew-compatible backend for host packages and its native short commands such as `mise i`, `mise r`, and `mise x` for versioned developer tools.
 

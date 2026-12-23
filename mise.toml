@@ -5,6 +5,10 @@ vale = "3.30.0"
 hk = "2.15.0"
 pkl = "0.33.1"
 
+[tasks."test:offline-runner"]
+description = "Test the isolated offline entry point with synthetic tasks"
+run = "python3 -B -I -S tests/test-offline-suite.py"
+
 [tasks."test:platform"]
 description = "Validate platform-specific Chezmoi boundaries and shell syntax"
 run = "bash tests/test-platform-layout.sh"
@@ -105,6 +109,7 @@ run = "bash tests/test-git-credentials.sh"
 [tasks.test]
 description = "Run every offline test that CI runs (excludes the Vale diff against origin/main)"
 depends = [
+  "test:offline-runner",
   "test:platform",
   "test:platform:render",
   "test:profiles",

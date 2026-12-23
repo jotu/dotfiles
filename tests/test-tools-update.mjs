@@ -13,7 +13,7 @@ const fixture = JSON.parse(readFileSync(join(root, "tests/fixtures/chezmoi-data.
 function renderedTask(work, taskName = "mup") {
   const data = JSON.stringify({ ...fixture, chezmoi: { os: "darwin", arch: "arm64" }, work: { ...fixture.work, enable: work } });
   const tasks = [];
-  for (const name of readdirSync(configDir).filter((name) => name.endsWith(".toml.tmpl"))) {
+  for (const name of readdirSync(configDir).filter((name) => name.endsWith(".toml.tmpl") || name.endsWith(".toml"))) {
     const toml = execFileSync("chezmoi", ["--config", "/dev/null", "--config-format", "toml", "execute-template", "--source", root, "--override-data", data, "--file", join(configDir, name)], { encoding: "utf8" });
     const parsed = JSON.parse(execFileSync("chezmoi", ["--config", "/dev/null", "--config-format", "toml", "execute-template", "--with-stdin", "{{ .chezmoi.stdin | fromToml | toJson }}"], { input: toml, encoding: "utf8" }));
     if (parsed.tasks?.[taskName]) tasks.push(parsed.tasks[taskName]);
@@ -47,22 +47,27 @@ function runTask(task, failAt, brewAvailable = true) {
   }
 }
 
-test("mup alias selects the task from home without changing the caller directory", () => {
-  const dir = mkdtempSync(join(tmpdir(), "mup-alias-test-"));
+for (const [alias, taskName] of [["mup", "mup"], ["bud", "packages:status"], ["bug", "packages:upgrade"]]) test(`${alias} selects the managed task from home without changing the caller directory`, () => {
+  const dir = mkdtempSync(join(tmpdir(), "managed-update-alias-test-"));
   try {
     const home = join(dir, "test home");
     mkdirSync(home);
     const aliases = join(dir, "aliases");
     const data = JSON.stringify({ ...fixture, chezmoi: { os: "darwin", arch: "arm64" }, work: { ...fixture.work, enable: false } });
     writeFileSync(aliases, execFileSync("chezmoi", ["--config", "/dev/null", "--config-format", "toml", "execute-template", "--source", root, "--override-data", data, "--file", join(root, "dot_config/shell/aliases.tmpl")]));
-    writeFileSync(join(dir, "mise"), "#!/bin/sh\nexit 99\n", { mode: 0o755 });
-    writeFileSync(join(dir, "mise-github"), '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 });
-    const result = spawnSync("bash", ["-e", "-O", "expand_aliases", "-c", 'source "$1"\nmup\nprintf "%s\\n" "$PWD"', "bash", aliases], {
+    const launcher = alias === "mup" ? "mise-github" : "mise";
+    for (const command of ["mise", "mise-github"]) {
+      writeFileSync(join(dir, command), command === launcher
+        ? '#!/bin/sh\nprintf "%s\\n" "$@"\n'
+        : '#!/bin/sh\nprintf "Unexpected update launcher\\n" >&2\nexit 99\n', { mode: 0o755 });
+    }
+    writeFileSync(join(dir, "brew"), '#!/bin/sh\nprintf "Unexpected direct Homebrew call\\n" >&2\nexit 99\n', { mode: 0o755 });
+    const result = spawnSync("bash", ["-e", "-O", "expand_aliases", "-c", `source "$1"\n${alias}\nprintf "%s\\n" "$PWD"`, "bash", aliases], {
       cwd: dir, env: { HOME: home, PATH: `${dir}:/usr/bin:/bin` }, encoding: "utf8",
     });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(result.stdout.trim().split("\n"), ["-C", home, "run", "mup", realpathSync(dir)]);
+    assert.deepEqual(result.stdout.trim().split("\n"), ["-C", home, "run", taskName, realpathSync(dir)]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -93,6 +98,14 @@ test("PR artifact extension reconciles the pinned source without replacing confl
 });
 
 for (const work of [false, true]) {
+  for (const [taskName, expected] of [["packages:status", "bootstrap packages status"], ["packages:upgrade", "bootstrap packages upgrade"]]) {
+    test(`${taskName} stays inside managed declarations without real Homebrew (${work ? "work" : "personal"})`, () => {
+      const task = renderedTask(work, taskName);
+      assert.deepEqual(runTask(task, undefined, false), { status: 0, calls: [expected] });
+      assert.deepEqual(runTask(task, expected, false), { status: 1, calls: [expected] });
+    });
+  }
+
   test(`mup runs from home, orders refreshes, and stops on failure (${work ? "work" : "personal"})`, () => {
     const task = renderedTask(work);
     const expected = ["up", "run gh:pr-artifact:install", "run pi:matt:skills:refresh", "run pi:socratic-tutor:refresh", "run pi:gh-pr-artifact:refresh", ...(work ? ["run we:skills:update"] : []), "run pi:subagent:sync", "run pi:smart-zone:update", "run omlx:install"];

@@ -6,7 +6,7 @@ The checked-in `bootstrap` helper runs the platform checks and initializes Chezm
 
 ## macOS
 
-The macOS setup targets Apple Silicon and uses standalone Mise with its Homebrew-compatible package backend. The baseline does not require real Homebrew; the personal oMLX setup does. Install Mise first:
+The macOS setup targets Apple Silicon and uses standalone Mise with its Homebrew-compatible package backend. The baseline does not require real Homebrew; oMLX on either profile does. Install Mise first:
 
 ```bash
 curl -fsSL https://mise.run | sh
@@ -37,7 +37,7 @@ mise exec -- mise bootstrap packages apply
 
 After installing tools, run `mise run pi:shared-skills:install` to install the shared skills on a fresh machine. Or run `mup`; see [Pi setup](pi.md#subagents). Tool installation alone does not install these skills.
 
-Mise installs the declared macOS formulae and casks into `/opt/homebrew`. Keep those declarations under Mise ownership: use Mise to upgrade them rather than running a general `brew upgrade`.
+Chezmoi defines the configuration; Mise manages the declared macOS formulae and casks in `/opt/homebrew`. Keep those declarations under Mise ownership: `bud` checks their state and `bug` upgrades installed declarations through managed Mise tasks. Neither alias calls `brew update` or a general `brew upgrade`. Apply the updated aliases and restart the shell before relying on this routing.
 
 ### Local-model setup
 
@@ -50,8 +50,9 @@ For profile-specific model downloads and server setup, see [Local models with oM
 Keep the packages updated with Mise:
 
 ```bash
-mise exec -- mise bootstrap packages upgrade
-mup
+bud # show managed host-package state
+bug # upgrade installed managed host packages
+mup # upgrade CLI tools and reconcile oMLX
 ```
 
 ## oMLX and Mise
@@ -59,6 +60,8 @@ mup
 The oMLX tap formula uses Homebrew's `MacOS.version` API. Mise does not expose that API while evaluating third-party tap formulae. On Mise `2026.9.12` and again on `2026.11.2`, `mise bootstrap packages apply --dry-run` with the `jundot/omlx` tap and `brew:jundot/omlx/omlx` declared fails with `uninitialized constant Omlx::MacOS` (`Formula/omlx.rb:23`). The accompanying API metadata `404` is expected for this tap; it is not the root cause.
 
 The oMLX tap and package declaration stay out of `[bootstrap.packages]`. The `omlx:install` task checks out a reviewed tap commit and uses `brew install --formula jundot/omlx/omlx` to install the runtime or upgrade an older installation. The formula verifies the SHA-256 of the release tarball. Homebrew can install or upgrade dependencies required by the formula. The task disables Homebrew's automatic update and cleanup and does not run a general `brew upgrade`.
+
+The task pins the [reviewed 0.8.9 formula](research/omlx-0.8.9-upgrade.md), including Homebrew's Python 3.11 environment. The Mise task uses Homebrew as the installer, not a second update policy. Explicit Homebrew commands can still bypass that policy; use the managed entry points. The existing native-kernel options remain unchanged, and the task starts no Homebrew service.
 
 To advance the oMLX pin, review the new formula, change `tap_commit`, and apply the updated task before running `mup` or `mise run omlx:install`. Plain `mise install` and `mise up` do not run the task. Without Homebrew, `mup` skips oMLX.
 

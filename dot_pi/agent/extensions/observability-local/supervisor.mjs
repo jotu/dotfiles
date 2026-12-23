@@ -55,8 +55,18 @@ async function run() {
   while (!stopping) {
     checkMemory(await readMemory(config), initial.swap);
     if (stopping) return;
-    if (Date.now() > deadline) throw new Error("Owned server readiness timed out");
-    if (await probeModel(config.model, config.port)) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error("Owned server readiness timed out");
+    let ready = false;
+    try {
+      ready = await probeModel(config.model, config.port, undefined, Math.min(config.timings.probeMs, remaining));
+    } catch (error) {
+      // Only a probe timeout during this approved owned start is transient.
+      // Existing listeners and wrong-model/invalid responses still fail closed.
+      if (error.code !== "ETIMEDOUT") throw error;
+    }
+    if (stopping) return;
+    if (ready) {
       const owners = await command(config, "lsof", ["-nP", `-iTCP:${config.port}`, "-sTCP:LISTEN", "-F", "p"]);
       const listeners = new Set([...owners.matchAll(/^p(\d+)$/gm)].map((match) => Number(match[1])));
       if (!alive() || listeners.size !== 1 || !listeners.has(server.pid)) {

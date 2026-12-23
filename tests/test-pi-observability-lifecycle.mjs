@@ -142,6 +142,68 @@ test("an approved start is owned, reused across slices, and stopped idempotently
   assert.deepEqual(await session.stop(), { mode: "unchanged", model });
 });
 
+test("a slow owned metadata endpoint can become ready without cancelling approved startup", { timeout: 7000 }, async (t) => {
+  const { probeModel } = await import(modulePath);
+  const setup = await fixture(t);
+  const probes = path.join(setup.root, "metadata-probes");
+  writeFileSync(setup.serverFile, "let metadataProbes = 0;\n" + readFileSync(setup.serverFile, "utf8")
+    .replace("res.writeHead", `fs.writeFileSync(${JSON.stringify(probes)}, String(++metadataProbes)); if (metadataProbes === 1) return; res.writeHead`));
+  setup.config.timings = { ...setup.config.timings, probeMs: 50, readinessMs: 2500 };
+  let approvals = 0;
+  const session = await extension(t, setup.config, async () => { approvals++; return true; });
+  await session.event("input", { source: "interactive", text: "/skill:observability-review Check a fixture" });
+  try {
+    assert.equal((await session.call()).details.mode, "started");
+    assert.equal(approvals, 1);
+    assert.deepEqual(session.notices, []);
+    assert.ok(Number(readFileSync(probes, "utf8")) >= 2, "Recovery must retry a timed-out probe");
+  } finally {
+    await session.call("stop");
+  }
+  assert.equal(await probeModel(model, setup.port), false);
+});
+
+test("an owned startup failure reports its cause instead of blaming confirmation", { timeout: 7000 }, async (t) => {
+  const { probeModel } = await import(modulePath);
+  const setup = await fixture(t);
+  writeFileSync(setup.serverFile, readFileSync(setup.serverFile, "utf8").replace("http.createServer((req,res)=>{", "http.createServer((req,res)=>{ return;"));
+  setup.config.timings = { ...setup.config.timings, probeMs: 50, readinessMs: 500 };
+  let approvals = 0;
+  const session = await extension(t, setup.config, async () => { approvals++; return true; });
+  await session.event("input", { source: "interactive", text: "/skill:observability-review Check a fixture" });
+  await assert.rejects(session.call(), /readiness timed out/);
+  assert.equal(approvals, 1);
+  assert.match(session.notices[0], /readiness timed out/);
+  await session.call("stop");
+  assert.equal(await probeModel(model, setup.port), false);
+});
+
+for (const metrics of [{ available: gib }, { pressure: 9 }, { swap: 769 * 1024**2 }]) {
+  test(`resource safeguards stay active while owned metadata probes time out (${Object.keys(metrics)[0]})`, { timeout: 7000 }, async (t) => {
+    const { probeModel } = await import(modulePath);
+    const setup = await fixture(t);
+    const metricsFile = path.join(setup.root, "metrics.json");
+    const changeMetrics = `
+      const next = {...JSON.parse(fs.readFileSync(${JSON.stringify(metricsFile)}, 'utf8')), ...${JSON.stringify(metrics)}};
+      fs.writeFileSync(${JSON.stringify(metricsFile + ".new")}, JSON.stringify(next));
+      fs.renameSync(${JSON.stringify(metricsFile + ".new")}, ${JSON.stringify(metricsFile)});
+      return;
+    `;
+    writeFileSync(setup.serverFile, readFileSync(setup.serverFile, "utf8")
+      .replace("http.createServer((req,res)=>{", `http.createServer((req,res)=>{${changeMetrics}`));
+    setup.config.timings = { ...setup.config.timings, probeMs: 50 };
+    const session = await extension(t, setup.config);
+    await session.event("input", { source: "interactive", text: "/skill:observability-review Check a fixture" });
+    await assert.rejects(session.call(), /Resource stop/);
+    assert.match(session.notices[0], /Resource stop/);
+    await session.call("stop");
+    const pid = Number(readFileSync(setup.pidFile, "utf8"));
+    assert.ok(Number.isSafeInteger(pid) && pid > 0);
+    assert.throws(() => process.kill(pid, 0), { code: "ESRCH" }, "The resource stop must terminate the owned child");
+    assert.equal(await probeModel(model, setup.port), false);
+  });
+}
+
 test("a different-model server blocks startup and remains untouched", async (t) => {
   const { createReviewServer } = await import(modulePath);
   const port = await existingServer(t, ["another-model"]);

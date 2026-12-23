@@ -11,14 +11,14 @@ chezmoi --config /dev/null --config-format toml execute-template --source "$repo
 yq -p toml -oy -r '.tasks."omlx:install".run' "$tmp/base.toml" >"$tmp/task.sh"
 pinned=$(sed -n 's/.*tap_commit="\([0-9a-f]*\)".*/\1/p' "$tmp/task.sh")
 # Keep the reviewed formula in sync with the stable runtime.
-[ "$pinned" = 6581c2b4ccdc914665674c2d2575adae214b8942 ] || { echo 'Expected the reviewed oMLX 0.8.8 formula.' >&2; exit 1; }
+[ "$pinned" = 77e1ba9d6ab69de43ea56142cad7c37ae4f59f23 ] || { echo 'Expected the reviewed oMLX 0.8.9 formula.' >&2; exit 1; }
 cat >"$tmp/bin/brew" <<'MOCK'
 #!/bin/sh
 [ -z "${MISE_GITHUB_TOKEN+x}" ] || { echo 'Mise token must not reach Homebrew' >&2; exit 1; }
 case "$1" in
   tap) printf 'jundot/omlx\n' ;;
   --repository) printf '%s\n' "$FAKE_TAP_DIR" ;;
-  list) [ "$2" = --versions ] && printf 'omlx 0.8.0\n'; exit 0 ;;
+  list) [ "$2" = --versions ] && printf 'omlx 0.8.9\n'; exit 0 ;;
   install)
     [ "$*" = 'install --formula jundot/omlx/omlx' ] || exit 1
     [ "$HOMEBREW_NO_AUTO_UPDATE:$HOMEBREW_NO_INSTALL_CLEANUP:$HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK" = '1:1:1' ] || exit 1
@@ -51,8 +51,8 @@ grep -q 'local changes' "$tmp/out"
 run_task '' deadbeef >"$tmp/out"
 diff -u <(printf '%s\n' fetch checkout 'install --formula jundot/omlx/omlx') "$tmp/log"
 grep -q "pinned at $pinned" "$tmp/out"
-grep -q 'omlx 0.8.0' "$tmp/out"
-# An already pinned tap still reconciles an older installation without fetching.
+grep -q 'omlx 0.8.9' "$tmp/out"
+# An already pinned tap still runs the targeted install without fetching.
 run_task '' "$pinned" >"$tmp/out"
 diff -u <(printf '%s\n' 'install --formula jundot/omlx/omlx') "$tmp/log"
 printf 'oMLX install task checks passed.\n'

@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 const exec = promisify(execFile);
 const GiB = 1024 ** 3;
 const systemCommands = { vm_stat: "/usr/bin/vm_stat", memory_pressure: "/usr/bin/memory_pressure", sysctl: "/usr/sbin/sysctl", lsof: "/usr/sbin/lsof" };
-export const defaultTimings = { pollMs: 1000, readinessMs: 90000, lifetimeMs: 30 * 60000, stopGraceMs: 5000 };
+export const defaultTimings = { pollMs: 1000, probeMs: 2000, readinessMs: 90000, lifetimeMs: 30 * 60000, stopGraceMs: 5000 };
 
 export function serverEnvironment(home) {
   return {
@@ -85,7 +85,7 @@ function abortable(promise, signal) {
 }
 
 // A literal loopback address, no redirects/proxies, and bounded metadata only.
-export function probeModel(model, port = 8000, signal) {
+export function probeModel(model, port = 8000, signal, timeoutMs = defaultTimings.probeMs) {
   return new Promise((resolve, reject) => {
     const request = http.get({ host: "127.0.0.1", port, path: "/v1/models", agent: false, signal }, (response) => {
       let body = "";
@@ -106,7 +106,7 @@ export function probeModel(model, port = 8000, signal) {
         }
       });
     });
-    const deadline = setTimeout(() => request.destroy(new Error("Loopback model probe timed out")), 2000);
+    const deadline = setTimeout(() => request.destroy(Object.assign(new Error("Loopback model probe timed out"), { code: "ETIMEDOUT" })), timeoutMs);
     request.once("close", () => clearTimeout(deadline));
     request.on("error", (error) => error.code === "ECONNREFUSED" ? resolve(false) : reject(error));
   });
@@ -198,6 +198,9 @@ export function createReviewServer(options) {
       return { mode: "started", model };
     } catch (error) {
       await stop();
+      // onFailure revokes the review, which also aborts the pending tool call.
+      // Preserve the server failure instead of misreporting that as declined consent.
+      if (failure) throw new Error(failure);
       throw error;
     } finally {
       if (pending === operation) pending = undefined;

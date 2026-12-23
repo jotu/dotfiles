@@ -139,7 +139,7 @@ run = '''
   # Homebrew directly. The tap is pinned to a commit and the formula pins its
   # release tarball by SHA-256. Review the formula before advancing the pin.
   tap="jundot/omlx"
-  tap_commit="6581c2b4ccdc914665674c2d2575adae214b8942"
+  tap_commit="77e1ba9d6ab69de43ea56142cad7c37ae4f59f23"
 
   if ! command -v brew >/dev/null 2>&1; then
     echo "ERROR: Homebrew is not installed" >&2

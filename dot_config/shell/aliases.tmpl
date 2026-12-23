@@ -102,6 +102,8 @@ fi
 if command -v mise >/dev/null 2>&1; then
   alias m='mise'
   alias mup='mise-github -C "$HOME" run mup'
+  alias bud='mise -C "$HOME" run packages:status'
+  alias bug='mise -C "$HOME" run packages:upgrade'
   alias ghlp='mise run gh:auth:login:personal'
   sar() { eval "$(mise run --silent ssh:agent:restart)"; }
 fi
@@ -210,10 +212,6 @@ if command -v sk >/dev/null 2>&1; then
   alias skn="sk -n" # Also prompt for namespace selection
   alias skN="sk -N" # Only prompt for namespace selection
   alias skc="sk -c" # Print the currently selected context and namespace
-fi
-if command -v brew >/dev/null 2>&1; then
-  alias bud='brew update'
-  alias bug='brew upgrade'
 fi
 {{- if .work.enable }}
 if command -v kinit >/dev/null 2>&1; then

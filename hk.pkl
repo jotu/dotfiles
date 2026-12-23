@@ -13,6 +13,10 @@ hooks {
         glob = List("**/*.tmpl", ".chezmoitemplates/**", "docs/data-keys.md")
         check = "mise run test:data-keys"
       }
+      ["pi-node-pin"] {
+        glob = List("mise.toml", "dot_config/mise/conf.d/00-base.toml.tmpl", ".chezmoitemplates/pi-settings.json.tmpl", "tests/test-pi-skills.sh")
+        check = "mise run test:pi:skills"
+      }
       ["platform-layout"] {
         glob = List(".chezmoiignore", "**/*.sh", "**/*.tmpl")
         check = "mise run test:platform"

@@ -49,12 +49,26 @@ Install the Git hooks once per checkout. They run the same Mise tasks as CI:
 mise run hk:install
 ```
 
-`pre-commit` renders the templates, checks the data-key docs, and checks the platform layout. `pre-push` runs the full offline suite and the Vale check. Run them manually with:
+`pre-commit` renders the templates, checks the data-key docs, checks the platform layout, and runs the existing Pi/Node-pin consistency test for relevant changes. `pre-push` runs the full offline suite and the Vale check. Run them manually with:
 
 ```bash
 mise run test            # everything CI runs, except the Vale diff
 mise run test:vale:changed
 ```
+
+### Run without entering Mise
+
+With Python 3.11 or newer and the test tools installed on `PATH`, run the same declared offline task commands without entering Mise:
+
+```bash
+python3 -B -I -S tests/run-offline-suite.py
+# Opt into compatibility checks against a reviewed installed Pi package:
+python3 -B -I -S tests/run-offline-suite.py --sdk /path/to/reviewed/pi-package
+```
+
+The runner reads `tasks.test.depends` and its task commands from `mise.toml`. It supports the current string/list commands; unsupported task features stop the run. It runs tasks in order with a temporary HOME, an allowlisted environment, and a Git discovery boundary for temporary fixtures. It forwards no inherited SDK selection or credentials. `--sdk` opts into the installed-SDK checks; the summary reports skipped tests. `--log <new-file>` saves complete output without replacing an existing file.
+
+The runner queries Git for pre-push file permissions without running or installing that file. It uses installed `PATH` binaries without activating pinned versions, downloading tools, or entering Mise. Inspect task commands before running them: this environment provides no OS sandbox. The Mise and CI entry points stay unchanged. Git automation setup and configuration applies remain separate actions.
 
 The offline tests use fixture data from `tests/fixtures/chezmoi-data.json`, not your local Chezmoi config. `test:platform:render` still needs Chezmoi, yq, and configured local data. See [docs/platform-ownership.md](docs/platform-ownership.md) for what each check covers.
 

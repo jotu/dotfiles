@@ -41,6 +41,7 @@ function workspace(name) {
 
 test("the manual skill and specialist are managed only in the work profile", () => {
   const targets = [".pi/agent/agents/observability-specialist.md", ".pi/agent/skills/observability-review/SKILL.md",
+    ".pi/agent/skills/observability-review/references/model-diagnosis.md",
     ...["index.ts", "runtime.mjs", "supervisor.mjs"].map((file) => `.pi/agent/extensions/observability-local/${file}`)];
   for (const work of [false, true]) {
     const managed = new Set(chezmoi(work, "managed", "--include", "files").trim().split("\n"));
@@ -273,6 +274,11 @@ test("isolated Pi sends only the supplied context and no tools to a synthetic lo
     assert.equal(requests[0].url, "/v1/chat/completions");
     assert.equal(requests[0].authorization, "Bearer local");
     assert.ok(!requests[0].body.tools?.length);
+    // oMLX 0.8.9 rejects non-neutral values of these fields for Splash.
+    // Keep this specialist's actual Pi request free of unsupported controls.
+    for (const field of ["logit_bias", "no_repeat_ngram_size", "repetition_context_size", "xtc_probability"]) {
+      assert.equal(requests[0].body[field], undefined, `Specialist must omit ${field}`);
+    }
     const messages = JSON.stringify(requests[0].body.messages);
     assert.match(messages, /Analyze supplied evidence/);
     assert.match(messages, /Synthetic question/);

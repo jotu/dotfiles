@@ -19,6 +19,12 @@ pi --model omlx/o11y-1-flash-4bit-mlx --no-tools
 
 The work server listens on loopback and runs without Splash or a login item. Other local processes can reach the endpoint. Work startup selects the `balanced` memory guard, disables caches, and allows one concurrent request. Personal startup stays unchanged. The managed model settings disable remote code and cap context at 8,192 tokens and output at 1,024 tokens. Stop and rerun the server after changing the model or settings.
 
+### Review startup errors
+
+A probe or memory error does not establish that the user missed confirmation. The lifecycle probes loopback and checks the model and memory before asking permission to start a new server. During an approved owned start, individual metadata timeouts retry within the existing 90-second readiness budget. Memory checks continue between probes; an unready or different-model pre-existing server stays untouched. Persistent startup errors keep their original cause in the tool result rather than appearing as a cancelled confirmation.
+
+Synthetic tests reproduced the timeout/cancellation pair after an approved prompt and now cover recovery and error reporting. They do not prove successful startup on this machine or establish model-answer reliability. The [0.8.9 upgrade review](research/omlx-0.8.9-upgrade.md) records request compatibility and cache-control changes; the historical measurements below keep their original versions.
+
 ### Measured work baseline
 
 On an M1 Pro with 32 GiB and oMLX 0.8.6rc2, an initial cold-load test crossed its absolute 1 GiB swap stop limit before completing a request. After closing Firefox, a retry started with 23.15 GiB available and 1,328 MiB of retained swap. The approved retry used three stop conditions: more than 256 MiB of new swap growth, less than 2 GiB available, or memory-pressure free percentage below 10%. These benchmark stop conditions do not run as part of `omlx:start`.
@@ -95,7 +101,7 @@ Offline tests cover both profile pins, archive rejection, installation conflicts
 
 The following instructions record the earlier 1.8.0 setup, not the new pinned installer above.
 
-[oMLX can launch Splash as an external engine](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md) for the existing Qwen4 model; Pi still connects to oMLX. Enable Splash per model. The setup below was tested with oMLX 0.8.6rc1 and Splash 1.8.0; the managed Homebrew task now pins oMLX 0.8.8 for both profiles. Splash requires an M3 or later Mac and macOS 26.4 or later. Upgrade oMLX using the [targeted Homebrew procedure](bootstrap.md#omlx-and-mise); changing the task pin alone does not upgrade an existing installation.
+[oMLX can launch Splash as an external engine](https://github.com/jundot/omlx/blob/v0.8.6rc1/docs/Splash.md) for the existing Qwen4 model; Pi still connects to oMLX. Enable Splash per model. The original test used oMLX 0.8.6rc1 and Splash 1.8.0; the managed Mise task now pins the Homebrew formula for oMLX 0.8.9 for both profiles. Splash requires an M3 or later Mac and macOS 26.4 or later. Upgrade oMLX using the [targeted Homebrew procedure](bootstrap.md#omlx-and-mise); changing the task pin alone does not upgrade an existing installation.
 
 Install Splash from the [reviewed formula](https://github.com/incoai/homebrew-tap/blob/733f0c84105c232fc887143b86f7876c2544ddc7/Formula/splash.rb). This pins the tap for installation, not its future updates. Check an existing tap for local changes before moving its checkout. Homebrew owns Splash, separately from Mise.
 
@@ -136,6 +142,8 @@ On an M4 Mac with 24 GB, native oMLX 0.8.5 refused to load this model under the 
 The sizes exclude runtime allocations and the KV cache, and the Pi context limit does not guarantee that the model and context fit in memory. Run one model at a time, watch memory pressure and swap, and stop if a model cannot fit. A 12 GB model once hit an approximately 6 GB dynamic ceiling and an HTTP 507 on the author's laptop. Chezmoi keeps the personal profile's `aggressive` memory guard in `~/.omlx/settings.json` and patches that key. Work startup selects `balanced` through its task, without changing OS or Metal memory limits. Do not raise limits without checking available memory.
 
 ## Performance and quality
+
+For incorrect model answers, follow the [minimal diagnosis checkpoint](../dot_pi/agent/skills/observability-review/references/model-diagnosis.md) before expanding packets, response schemas, or verification code.
 
 - Qwen3.5 speed depends on native oMLX custom kernels, which the managed Homebrew install does not request. Check the oMLX logs before comparing speed ([kernel guide](https://github.com/jundot/omlx/blob/v0.8.0/docs/custom-kernels.md)).
 - Test model loading, tool calls, and response quality locally; results depend on the exact oMLX version.

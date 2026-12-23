@@ -98,6 +98,7 @@ mise_parts=(
   dot_config/mise/conf.d/00-tasks-gh-extensions.toml.tmpl
   dot_config/mise/conf.d/00-tasks-pi.toml.tmpl
   dot_config/mise/conf.d/00-tasks-omlx.toml.tmpl
+  dot_config/mise/conf.d/00-tasks-packages.toml
 )
 for work in true false; do
   base_output="$tmp_dir/mise-combined.work-$work.toml"
@@ -153,6 +154,8 @@ for source in dot_zshrc.tmpl dot_zshenv.tmpl dot_config/zsh/aliases.zsh.tmpl dot
 done
 golden false dot_config/shell/aliases.tmpl
 refuse "$rendered" 'MINIMUM_RELEASE_AGE=0' 'mup must follow the release-age delay'
+refuse "$rendered" "alias bud='brew update'" 'package status stays under Mise ownership'
+refuse "$rendered" "alias bug='brew upgrade'" 'package upgrades stay under Mise ownership'
 
 # Sofka is cosmetic except for this behavior switch, so it has no golden.
 render false dot_config/sofka/config.toml.tmpl "$tmp_dir/sofka.toml"

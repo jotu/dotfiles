@@ -1,0 +1,16 @@
+# Chezmoi owns these entry points; Mise owns the declared host-package set.
+[tasks."packages:status"]
+description = "Show host-package differences against the managed Mise declarations"
+run = '''
+  set -eu
+  cd -- "${HOME:?Set HOME before checking managed packages}"
+  mise bootstrap packages status
+'''
+
+[tasks."packages:upgrade"]
+description = "Upgrade installed declared host packages through Mise, not a general brew upgrade"
+run = '''
+  set -eu
+  cd -- "${HOME:?Set HOME before upgrading managed packages}"
+  mise bootstrap packages upgrade
+'''
